@@ -90,11 +90,20 @@
     <div id="mainScreen" class="w-full flex-1 p-3.5 sm:p-5 space-y-4 box-border">
       
       <div class="flex items-center justify-between pt-2">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
           <div class="w-8 h-8 rounded-xl bg-orange-500 text-white flex items-center justify-center font-black text-base shadow-md shadow-orange-500/30">
             🌾
           </div>
-          <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900">쌀먹 요금제 <span class="text-xs font-extrabold text-orange-600 bg-orange-100 px-2 py-0.5 rounded-full ml-1">v2.0</span></h1>
+          <h1 class="text-xl sm:text-2xl font-black tracking-tight text-slate-900 flex items-center gap-1.5 flex-wrap">
+            <span>쌀먹 요금제</span>
+            <span id="appVersionBadge" class="text-xs font-extrabold text-orange-600 bg-orange-100 px-2 py-0.5 rounded-full">v2.0</span>
+            <button type="button" id="btnToggleChangelog" onclick="toggleChangelogBox()" class="text-[11px] font-bold text-slate-600 bg-white hover:bg-slate-100 border border-slate-200 px-2 py-0.5 rounded-full transition flex items-center gap-1">
+              <i class="fa-solid fa-clock-rotate-left text-[10px] text-orange-500"></i> 변동사항
+            </button>
+            <button type="button" id="adminBtnEditAppMeta" onclick="openAppMetaModal()" class="hidden px-2 py-0.5 text-[11px] font-bold text-orange-700 bg-orange-50 hover:bg-orange-100 border border-orange-200 rounded-full transition items-center gap-1">
+              <i class="fa-solid fa-pen text-[10px]"></i> 버전/설명 수정
+            </button>
+          </h1>
         </div>
         
         <div class="flex items-center gap-1.5">
@@ -105,9 +114,26 @@
         </div>
       </div>
 
-      <p class="text-xs text-slate-500 leading-relaxed font-medium">
+      <p id="appSubtitleText" class="text-xs text-slate-500 leading-relaxed font-medium">
         알뜰폰 사은품을 요금제·유지기간 및 종료월 지정, 일할계산을 통해 월별 순이익으로 산출합니다.
       </p>
+
+      <!-- 버전 업데이트 변동사항 안내 박스 -->
+      <div id="appChangelogBox" class="hidden bg-white border border-orange-200 rounded-2xl p-3.5 text-xs space-y-2 shadow-sm">
+        <div class="flex items-center justify-between border-b border-slate-100 pb-1.5">
+          <span class="font-black text-slate-900 flex items-center gap-1.5">
+            <i class="fa-solid fa-bullhorn text-orange-500"></i>
+            <span>업데이트 변동사항 (<span id="changelogVersionLabel">v2.0</span>)</span>
+          </span>
+          <button type="button" onclick="toggleChangelogBox()" class="text-slate-400 hover:text-slate-600 px-1">
+            <i class="fa-solid fa-xmark"></i>
+          </button>
+        </div>
+        <div id="appChangelogContent" class="text-[11px] text-slate-600 leading-relaxed whitespace-pre-line font-medium">
+          • 회선 관리자 매월 기준 요금납부 현황 및 미납 회선 필터 추가
+• 이벤트 종료 당일 '오늘 종료예정' 강조 배지 표시 적용
+        </div>
+      </div>
 
       <div class="flex items-center justify-between pt-1 pb-1 text-xs border-b border-slate-200/80 pb-2.5">
         <div class="flex items-center gap-2 flex-wrap">
@@ -207,73 +233,98 @@
       </div>
     </div>
 
-    <!-- ==================== LINE MANAGER SCREEN (관리자 전용) ==================== -->
+    <!-- ==================== LINE MANAGER SCREEN (회선 관리자) ==================== -->
     <div id="lineManagerScreen" class="w-full flex-1 p-3.5 sm:p-5 space-y-4 box-border hidden">
       <div class="flex items-center justify-between pt-2 border-b border-slate-200 pb-3">
         <div>
           <h2 class="text-lg font-black text-slate-900 flex items-center gap-1.5">
-            <i class="fa-solid fa-sim-card text-orange-600"></i> 회선 관리자 (나만의 전용)
+            <i class="fa-solid fa-sim-card text-orange-600"></i> 회선 관리자
           </h2>
-          <p class="text-[11px] text-slate-500 font-medium">개통된 회선의 탈출일 및 월 청구요금을 실시간으로 관리합니다.</p>
+          <p class="text-[11px] text-slate-500 font-medium">보유 회선의 월 요금, 납부 현황, 사은품 수령 및 탈출 일정을 관리합니다.</p>
         </div>
-        <button onclick="openLineModal()" class="px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl shadow-md shadow-orange-600/20 transition flex items-center gap-1">
-          <i class="fa-solid fa-plus"></i> 직접 추가
+        <button type="button" onclick="openLineModal()" class="px-3 py-2 bg-orange-600 hover:bg-orange-700 text-white text-xs font-bold rounded-xl shadow-md shadow-orange-600/20 transition flex items-center gap-1 shrink-0">
+          <i class="fa-solid fa-plus"></i> 신규 회선
         </button>
       </div>
 
-      <!-- 요약 대시보드 카드 박스 -->
-      <div id="lineSummaryDashboard" class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-2xl p-4 space-y-3.5 shadow-lg text-xs border border-slate-700">
-        <div class="font-bold flex items-center justify-between border-b border-slate-700/80 pb-2.5">
-          <span class="flex items-center gap-1.5 text-orange-400">
-            <i class="fa-solid fa-chart-pie"></i>
-            <span>보유 회선 종합 요약 대시보드 (<span id="dashCurrentMonthLabel">현재 월</span>)</span>
+      <!-- 요약 대시보드 카드 박스 (시인성 강화 포인트 배경 + 월별 조회 기능) -->
+      <div id="lineSummaryDashboard" class="bg-gradient-to-br from-slate-800 via-slate-900 to-slate-800 text-white rounded-2xl p-4 space-y-3.5 shadow-lg text-xs border-2 border-orange-500/60">
+        <div class="font-black flex items-center justify-between border-b border-slate-700 pb-2.5 gap-2 flex-wrap">
+          <span class="flex items-center gap-1.5 text-white text-sm">
+            <i class="fa-solid fa-chart-pie text-orange-400"></i>
+            <span>보유 회선 종합 요약 (<span id="dashCurrentMonthLabel" class="text-orange-400">현재 월</span>)</span>
           </span>
+          <!-- 월별 조회 컨트롤러 (이전달 / 월선택 / 다음달 / 이번달) -->
+          <div class="flex items-center gap-1 bg-slate-950/70 p-1 rounded-xl border border-slate-700">
+            <button type="button" onclick="shiftDashboardMonth(-1)" title="이전 월" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition">
+              <i class="fa-solid fa-chevron-left text-[10px]"></i>
+            </button>
+            <input type="month" id="dashMonthPicker" onchange="onDashboardMonthChange(this.value)" class="bg-transparent text-orange-300 font-black text-[11px] px-1 focus:outline-none cursor-pointer">
+            <button type="button" onclick="shiftDashboardMonth(1)" title="다음 월" class="w-6 h-6 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 flex items-center justify-center transition">
+              <i class="fa-solid fa-chevron-right text-[10px]"></i>
+            </button>
+            <button type="button" id="dashResetTodayBtn" onclick="resetDashboardMonthToCurrent()" class="hidden px-2 py-0.5 bg-orange-600 hover:bg-orange-500 text-white rounded-lg text-[10px] font-bold transition">
+              당월
+            </button>
+          </div>
         </div>
         
         <div class="grid grid-cols-2 gap-2">
-          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
-            <span class="text-[10px] text-slate-400 block font-semibold">총 보유 회선</span>
-            <strong id="dashTotalLines" class="text-base font-black text-white">0개</strong>
+          <div class="bg-slate-800/90 p-3 rounded-xl border border-slate-700">
+            <span class="text-[11px] text-slate-300 block font-bold">기준월 유효 회선</span>
+            <strong id="dashTotalLines" class="text-base sm:text-lg font-black text-white">0개</strong>
           </div>
-          <div class="bg-slate-800/80 p-3 rounded-xl border border-slate-700">
-            <span class="text-[10px] text-emerald-400 block font-semibold">안전 유지 중</span>
-            <strong id="dashSafeLines" class="text-base font-black text-emerald-400">0개</strong>
+          <div class="bg-emerald-950/70 p-3 rounded-xl border border-emerald-500/40">
+            <span class="text-[11px] text-emerald-300 block font-bold">안전 유지 중</span>
+            <strong id="dashSafeLines" class="text-base sm:text-lg font-black text-emerald-400">0개</strong>
           </div>
-          <div class="col-span-2 bg-slate-800/80 p-3 rounded-xl border border-amber-500/40 flex items-center justify-between">
+          <div class="col-span-2 bg-amber-950/70 p-3 rounded-xl border border-amber-500/50 flex items-center justify-between">
             <div>
-              <span class="text-[11px] text-amber-300 block font-bold">⏰ 탈출 준비 (30일이내 · 도래/경과 포함)</span>
-              <span class="text-[10px] text-slate-400">탈출 예정일이 30일 이하로 남았거나 도래한 회선</span>
+              <span class="text-xs text-amber-300 block font-black">⏰ 탈출 준비 (30일이내 · 도래/경과 포함)</span>
+              <span class="text-[11px] text-amber-200/80 font-medium">탈출 예정일이 30일 이하로 남았거나 도래한 회선</span>
             </div>
-            <strong id="dashUrgentLines" class="text-lg font-black text-amber-400">0개</strong>
+            <strong id="dashUrgentLines" class="text-lg sm:text-xl font-black text-amber-400 shrink-0">0개</strong>
           </div>
         </div>
 
-        <div class="pt-2 border-t border-slate-700/80 space-y-2 text-[11px]">
+        <div class="pt-2 border-t border-slate-700 space-y-2 text-[11px]">
           <div class="grid grid-cols-2 gap-2">
-            <div class="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700">
-              <span class="text-[10px] text-slate-300 font-bold block mb-0.5">💸 <span class="dashMonthText">현재 월</span> 총 통신비</span>
-              <strong id="dashTotalFee" class="text-xs sm:text-sm font-black text-rose-300">0원</strong>
+            <div class="bg-white/95 p-2.5 rounded-xl border border-rose-200">
+              <span class="text-[11px] text-rose-800 font-bold block mb-0.5">💸 <span class="dashMonthText">현재 월</span> 총 통신비</span>
+              <strong id="dashTotalFee" class="text-sm font-black text-rose-600">0원</strong>
             </div>
-            <div class="bg-slate-800/90 p-2.5 rounded-xl border border-slate-700">
-              <span class="text-[10px] text-slate-300 font-bold block mb-0.5">🎁 <span class="dashMonthText">현재 월</span> 총 사은품</span>
-              <strong id="dashTotalGiftVal" class="text-xs sm:text-sm font-black text-emerald-300">+0원</strong>
+            <div class="bg-white/95 p-2.5 rounded-xl border border-emerald-200">
+              <span class="text-[11px] text-emerald-800 font-bold block mb-0.5">🎁 <span class="dashMonthText">현재 월</span> 총 사은품</span>
+              <strong id="dashTotalGiftVal" class="text-sm font-black text-emerald-600">+0원</strong>
             </div>
           </div>
 
-          <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 flex justify-between items-center">
-            <span class="font-bold text-slate-200">🔥 <span class="dashMonthText">현재 월</span> 예상 쌀먹 (사은품 - 통신비)</span>
-            <strong id="dashNetCost" class="text-sm sm:text-base font-black text-emerald-400">+0원</strong>
+          <!-- 매월 기준 선납부 합계 및 납부 후 남은금액 요약 -->
+          <div class="grid grid-cols-2 gap-2">
+            <div class="bg-white/95 p-2.5 rounded-xl border border-sky-200">
+              <span class="text-[11px] text-sky-900 font-bold block mb-0.5">💳 <span class="dashMonthText">현재 월</span> 총 선납부</span>
+              <strong id="dashTotalPrepaid" class="text-sm font-black text-sky-700">0원</strong>
+            </div>
+            <div class="bg-white/95 p-2.5 rounded-xl border border-orange-200">
+              <span class="text-[11px] text-orange-900 font-bold block mb-0.5">🧾 <span class="dashMonthText">현재 월</span> 미납 잔액</span>
+              <strong id="dashTotalRemainingFee" class="text-sm font-black text-rose-600">0원</strong>
+            </div>
           </div>
 
-          <!-- 현재 월 기준 수령한 금액 / 수령 예정 금액 요약 -->
+          <div class="bg-orange-500/20 p-3 rounded-xl border border-orange-400/50 flex justify-between items-center">
+            <span class="font-black text-orange-100 text-xs">🔥 <span class="dashMonthText">현재 월</span> 예상 쌀먹 (사은품 - 통신비)</span>
+            <strong id="dashNetCost" class="text-base font-black text-emerald-400">+0원</strong>
+          </div>
+
+          <!-- 기준 월 수령한 금액 / 수령 예정 금액 요약 -->
           <div class="grid grid-cols-2 gap-2 pt-0.5">
-            <div class="bg-emerald-950/70 p-2.5 rounded-xl border border-emerald-800/70">
-              <span class="text-[10px] text-emerald-300 font-bold block mb-0.5">✅ <span class="dashMonthText">현재 월</span> 수령 완료 금액</span>
-              <strong id="dashReceivedGiftTotal" class="text-xs sm:text-sm font-black text-emerald-400">+0원</strong>
+            <div class="bg-white/95 p-2.5 rounded-xl border border-emerald-200">
+              <span class="text-[11px] text-emerald-800 font-bold block mb-0.5">✅ <span class="dashMonthText">현재 월</span> 수령 완료 금액</span>
+              <strong id="dashReceivedGiftTotal" class="text-sm font-black text-emerald-700">+0원</strong>
             </div>
-            <div class="bg-amber-950/70 p-2.5 rounded-xl border border-amber-800/70">
-              <span class="text-[10px] text-amber-300 font-bold block mb-0.5">⏳ <span class="dashMonthText">현재 월</span> 앞으로 수령할 금액</span>
-              <strong id="dashPendingGiftTotal" class="text-xs sm:text-sm font-black text-amber-400">+0원</strong>
+            <div class="bg-white/95 p-2.5 rounded-xl border border-amber-200">
+              <span class="text-[11px] text-amber-800 font-bold block mb-0.5">⏳ <span class="dashMonthText">현재 월</span> 미수령(예정) 금액</span>
+              <strong id="dashPendingGiftTotal" class="text-sm font-black text-amber-700">+0원</strong>
             </div>
           </div>
         </div>
@@ -282,25 +333,26 @@
       <!-- 회선번호 / 별칭 / 통신사 검색 바 -->
       <div class="relative">
         <i class="fa-solid fa-magnifying-glass text-slate-400 text-xs absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-        <input type="text" id="lineSearchInput" oninput="onLineSearchChange(this.value)" placeholder="회선번호, 별칭, 통신사, 요금제명으로 검색..." class="w-full pl-9 pr-8 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-orange-500 shadow-2xs">
+        <input type="text" id="lineSearchInput" oninput="onLineSearchChange(this.value)" placeholder="회선번호, 별칭, 통신사, 요금제명, 납부수단으로 검색..." class="w-full pl-9 pr-8 py-2.5 bg-white border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:outline-none focus:border-orange-500 shadow-2xs">
         <button type="button" id="lineSearchClearBtn" onclick="clearLineSearch()" class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-1">
           <i class="fa-solid fa-circle-xmark text-xs"></i>
         </button>
       </div>
 
-      <!-- 상태별 빠른 필터 칩 -->
-      <div class="space-y-1.5">
-        <div id="lineStatusFilterChips" class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 text-[11px] font-bold">
-          <button type="button" data-filter="all" onclick="setLineStatusFilter('all')" class="line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 text-white shadow-2xs transition">전체 (보유중)</button>
-          <button type="button" data-filter="donald" onclick="setLineStatusFilter('donald')" class="line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 transition">🦆 도날드 회선</button>
-          <button type="button" data-filter="unreceived" onclick="setLineStatusFilter('unreceived')" class="line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50 transition">🎁 이번달 미수령</button>
-          <button type="button" data-filter="urgent" onclick="setLineStatusFilter('urgent')" class="line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-white text-amber-800 border border-amber-200 hover:bg-amber-50 transition">⏰ 탈출 준비 (30일이내)</button>
-          <button type="button" data-filter="safe" onclick="setLineStatusFilter('safe')" class="line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition">✅ 유지 중</button>
-          <button type="button" data-filter="escaped" onclick="setLineStatusFilter('escaped')" class="line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-white text-purple-700 border border-purple-200 hover:bg-purple-50 transition">🏁 탈출 완료 (<span id="escapedFilterCount">0</span>)</button>
+      <!-- 상태별 빠른 필터 칩 (스크롤 없는 2단 그리드 + 요금 미납 필터 포함) -->
+      <div class="space-y-2">
+        <div id="lineStatusFilterChips" class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-[11px] font-bold">
+          <button type="button" data-filter="all" onclick="setLineStatusFilter('all')" class="line-filter-chip w-full px-2.5 py-2 rounded-xl bg-slate-900 text-white shadow-2xs transition text-center">전체 (보유중)</button>
+          <button type="button" data-filter="unpaid" onclick="setLineStatusFilter('unpaid')" class="line-filter-chip w-full px-2.5 py-2 rounded-xl bg-white text-rose-700 border border-rose-200 hover:bg-rose-50 transition text-center">💳 요금 미납 (<span id="unpaidFilterCount">0</span>)</button>
+          <button type="button" data-filter="unreceived" onclick="setLineStatusFilter('unreceived')" class="line-filter-chip w-full px-2.5 py-2 rounded-xl bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50 transition text-center">🎁 이번달 미수령</button>
+          <button type="button" data-filter="urgent" onclick="setLineStatusFilter('urgent')" class="line-filter-chip w-full px-2.5 py-2 rounded-xl bg-white text-amber-800 border border-amber-200 hover:bg-amber-50 transition text-center">⏰ 탈출 준비 (30일이내)</button>
+          <button type="button" data-filter="safe" onclick="setLineStatusFilter('safe')" class="line-filter-chip w-full px-2.5 py-2 rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition text-center">✅ 유지 중</button>
+          <button type="button" data-filter="donald" onclick="setLineStatusFilter('donald')" class="line-filter-chip w-full px-2.5 py-2 rounded-xl bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 transition text-center">🦆 도날드 회선</button>
+          <button type="button" data-filter="escaped" onclick="setLineStatusFilter('escaped')" class="line-filter-chip col-span-2 w-full px-2.5 py-2 rounded-xl bg-white text-purple-700 border border-purple-200 hover:bg-purple-50 transition text-center">🏁 탈출 완료 (<span id="escapedFilterCount">0</span>)</button>
         </div>
 
-        <!-- 통신사별 필터 칩 -->
-        <div id="lineCarrierFilterChips" class="flex items-center gap-1.5 overflow-x-auto custom-scrollbar pb-1 text-[11px] font-bold"></div>
+        <!-- 통신사별 필터 칩 (스크롤 없는 다중 행 랩) -->
+        <div id="lineCarrierFilterChips" class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold"></div>
       </div>
 
       <!-- 사은품 오전 9시 알림 설정 & 상태 바 -->
@@ -324,15 +376,15 @@
         <span id="totalLinesCount" class="font-bold text-slate-500">총 0개 회선 등록됨</span>
         <div class="flex items-center gap-1.5 ml-auto">
           <select id="lineSortSelect" onchange="onLineSortChange(this.value)" class="bg-white border border-slate-300 text-slate-700 rounded-xl px-2.5 py-1.5 text-[11px] font-bold focus:outline-none focus:border-orange-500 shadow-2xs">
+            <option value="targetAsc" selected>탈출일 임박순</option>
             <option value="default">등록순</option>
             <option value="activationDesc">개통일 최신순</option>
             <option value="carrierAsc">통신사별</option>
-            <option value="targetAsc">탈출일 임박순</option>
             <option value="giftDesc">사은품 높은순</option>
           </select>
           <button type="button" id="lineCompactToggleBtn" onclick="toggleAllLinesCompact()" class="px-2.5 py-1.5 bg-white hover:bg-slate-100 text-slate-700 border border-slate-300 rounded-xl text-[11px] font-bold flex items-center gap-1 shadow-2xs transition">
-            <i id="lineCompactToggleIcon" class="fa-solid fa-compress text-orange-600"></i>
-            <span id="lineCompactToggleText">간편보기</span>
+            <i id="lineCompactToggleIcon" class="fa-solid fa-expand text-orange-600"></i>
+            <span id="lineCompactToggleText">전체펼치기</span>
           </button>
         </div>
       </div>
@@ -595,7 +647,7 @@
 
   <!-- ==================== ADD/EDIT LINE MODAL ==================== -->
   <div id="lineModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
-    <div class="bg-[#F8FAFC] rounded-3xl max-w-lg w-full max-h-[80dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+    <div class="bg-[#F8FAFC] rounded-3xl max-w-lg w-full max-h-[85dvh] flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
       <input type="hidden" id="lineEditId" value="">
       
       <div class="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
@@ -646,7 +698,7 @@
           <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div>
               <label class="block font-bold text-slate-700 mb-1">월 청구요금 (원)</label>
-              <input type="number" id="lineMonthlyFee" required placeholder="0" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-orange-600 focus:border-orange-500 focus:outline-none">
+              <input type="number" id="lineMonthlyFee" oninput="recalcLinePaymentRemaining()" required placeholder="0" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-orange-600 focus:border-orange-500 focus:outline-none">
             </div>
             <div>
               <label class="block font-bold text-slate-700 mb-1">개통 가입일</label>
@@ -655,6 +707,75 @@
             <div>
               <label class="block font-bold text-slate-700 mb-1">탈출 예정일</label>
               <input type="date" id="lineTargetDate" required class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-semibold text-slate-800">
+            </div>
+          </div>
+          <!-- ==================== 요금납부 현황 섹션 (매월 기준) ==================== -->
+          <div class="bg-sky-50/70 border border-sky-200 rounded-2xl p-3.5 space-y-3 shadow-2xs">
+            <div class="flex items-center justify-between border-b border-sky-200/80 pb-2 gap-2 flex-wrap">
+              <span class="font-black text-sky-950 flex items-center gap-1.5">
+                <i class="fa-solid fa-credit-card text-sky-600"></i>
+                <span>요금납부 현황 (매월 기준)</span>
+              </span>
+              <div class="flex items-center gap-1.5">
+                <label class="text-[10px] font-bold text-sky-800">대상 월:</label>
+                <input type="month" id="payTargetMonthInput" onchange="onPayTargetMonthChange(this.value)" class="px-2 py-0.5 bg-white border border-sky-300 rounded-lg text-[11px] font-black text-sky-900 focus:outline-none focus:border-sky-500">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+              <!-- 1. 납부방법 -->
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">1. 납부방법</label>
+                <select id="payMethodSelect" onchange="onPayMethodSelectChange(this.value)" class="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 focus:border-sky-500 focus:outline-none">
+                  <option value="현대카드">현대카드</option>
+                  <option value="신한카드">신한카드</option>
+                  <option value="KB국민카드">KB국민카드</option>
+                  <option value="삼성카드">삼성카드</option>
+                  <option value="롯데카드">롯데카드</option>
+                  <option value="우리카드">우리카드</option>
+                  <option value="하나카드">하나카드</option>
+                  <option value="은행이체">은행이체</option>
+                  <option value="custom">+ 직접 입력</option>
+                </select>
+                <input type="text" id="payMethodCustom" placeholder="납부방법 직접 입력 (예: 카카오페이, 농협계좌)" class="hidden w-full mt-1.5 p-2 bg-white border border-sky-300 rounded-xl font-bold text-slate-900 focus:border-sky-500 focus:outline-none">
+              </div>
+
+              <!-- 2. 자동이체날짜 -->
+              <div>
+                <label class="block font-bold text-slate-700 mb-1">2. 자동이체날짜 (매월)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="number" id="payAutoDebitDay" min="1" max="31" placeholder="예: 26" class="w-full p-2 bg-white border border-slate-300 rounded-xl font-black text-sky-700 focus:border-sky-500 focus:outline-none">
+                  <span class="text-xs font-bold text-slate-600 shrink-0">일</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- 3. 선납부일자 및 금액 (여러번 추가 가능) -->
+            <div class="space-y-2 pt-1">
+              <div class="flex items-center justify-between">
+                <label class="font-bold text-slate-800">3. 선납부일자 및 금액 (다중 추가 가능)</label>
+                <button type="button" onclick="addPrepaymentRow()" class="px-2.5 py-1 bg-sky-600 hover:bg-sky-700 text-white rounded-lg font-bold text-[10px] transition flex items-center gap-1 shadow-2xs">
+                  <i class="fa-solid fa-plus"></i> 선납부 추가
+                </button>
+              </div>
+              <div id="linePrepaymentsContainer" class="space-y-1.5"></div>
+            </div>
+
+            <!-- 4. 납부 후 남은금액 -->
+            <div class="bg-white rounded-xl border border-sky-200 p-3 space-y-1.5">
+              <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <span>월 청구요금</span>
+                <strong id="payCalcMonthlyFeeText" class="text-slate-800 font-bold">0원</strong>
+              </div>
+              <div class="flex items-center justify-between text-[11px] text-slate-500">
+                <span>선납부 합계 (<span id="payCalcPrepaidCount">0</span>건)</span>
+                <strong id="payCalcPrepaidSumText" class="text-sky-600 font-bold">-0원</strong>
+              </div>
+              <div class="flex items-center justify-between pt-1.5 border-t border-slate-100">
+                <label class="font-black text-slate-900">4. 납부 후 남은금액</label>
+                <strong id="payCalcRemainingText" class="text-sm font-black text-rose-600">0원</strong>
+              </div>
+              <input type="hidden" id="linePaymentRemainingAmount" value="0">
             </div>
           </div>
 
@@ -688,7 +809,7 @@
       
       <div class="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
         <h3 id="presetModalHeaderTitle" class="font-black text-sm text-slate-900">새 요금제 항목 추가</h3>
-        <button onclick="closePresetModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center transition">
+        <button type="button" onclick="closePresetModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center transition">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
@@ -696,8 +817,8 @@
       <form id="presetForm" onsubmit="savePresetForm(event)" class="p-4 sm:p-5 space-y-4 text-xs">
         <div>
           <label class="block font-bold text-slate-700 mb-1">통신사 (선택)</label>
-          <select id="presetCarrierSelect" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl focus:border-orange-500 focus:outline-none font-bold text-slate-800">
-            <option value="">전체 / 무관</option>
+          <select id="presetCarrierSelect" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 focus:border-orange-500 focus:outline-none">
+            <option value="">공통 (통신사 미지정)</option>
             <option value="헬로모바일">헬로모바일</option>
             <option value="U+모바일">U+모바일</option>
             <option value="KTM모바일">KTM모바일</option>
@@ -707,17 +828,53 @@
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1">요금제 이름 <span class="text-rose-500">*</span></label>
+          <label class="block font-bold text-slate-700 mb-1">요금제 이름</label>
           <input type="text" id="presetName" required placeholder="예: LTE안심 5GB+1Mbps" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-slate-900 focus:border-orange-500 focus:outline-none">
         </div>
 
         <div>
-          <label class="block font-bold text-slate-700 mb-1">기본 월 요금 (원)</label>
-          <input type="number" id="presetPrice" placeholder="0" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-bold text-orange-600 focus:border-orange-500 focus:outline-none">
+          <label class="block font-bold text-slate-700 mb-1">월 기본요금 (원)</label>
+          <input type="number" id="presetPrice" required placeholder="0" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-black text-orange-600 focus:border-orange-500 focus:outline-none">
         </div>
 
         <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
           <button type="button" onclick="closePresetModal()" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl text-xs border border-slate-200">취소</button>
+          <button type="submit" class="px-5 py-2 bg-orange-600 text-white font-bold rounded-xl text-xs shadow-md shadow-orange-600/20 hover:bg-orange-700 transition">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== EDIT APP VERSION / SUBTITLE / CHANGELOG MODAL ==================== -->
+  <div id="appMetaModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm z-50 hidden flex items-center justify-center p-3 sm:p-4">
+    <div class="bg-[#F8FAFC] rounded-3xl max-w-md w-full flex flex-col shadow-2xl border border-slate-200 overflow-hidden my-auto">
+      <div class="px-5 py-3.5 bg-white border-b border-slate-200 flex items-center justify-between shrink-0">
+        <h3 class="font-black text-sm text-slate-900 flex items-center gap-1.5">
+          <i class="fa-solid fa-pen-to-square text-orange-600"></i> 버전 · 설명 · 변동사항 수정
+        </h3>
+        <button type="button" onclick="closeAppMetaModal()" class="w-7 h-7 rounded-full hover:bg-slate-100 text-slate-500 flex items-center justify-center transition">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveAppMetaForm(event)" class="p-4 sm:p-5 space-y-4 text-xs">
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">버전 표기 (예: v2.0, v2.1)</label>
+          <input type="text" id="metaVersionInput" required placeholder="v2.0" class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-black text-orange-600 focus:border-orange-500 focus:outline-none">
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">메인 설명 문구</label>
+          <textarea id="metaSubtitleInput" rows="2" required placeholder="메인 상단에 표시될 설명 문구를 입력하세요..." class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-medium text-slate-800 focus:border-orange-500 focus:outline-none resize-none"></textarea>
+        </div>
+
+        <div>
+          <label class="block font-bold text-slate-700 mb-1">버전 업데이트 변동사항 (줄바꿈 구분)</label>
+          <textarea id="metaChangelogInput" rows="5" placeholder="• 업데이트된 주요 기능 및 변경 내역을 입력하세요..." class="w-full p-2.5 bg-white border border-slate-300 rounded-xl font-medium text-slate-800 focus:border-orange-500 focus:outline-none resize-none"></textarea>
+        </div>
+
+        <div class="pt-2 border-t border-slate-200 flex justify-end gap-2">
+          <button type="button" onclick="closeAppMetaModal()" class="px-4 py-2 bg-slate-100 text-slate-700 font-bold rounded-xl text-xs border border-slate-200">취소</button>
           <button type="submit" class="px-5 py-2 bg-orange-600 text-white font-bold rounded-xl text-xs shadow-md shadow-orange-600/20 hover:bg-orange-700 transition">저장하기</button>
         </div>
       </form>
@@ -806,12 +963,282 @@
     window.lineSearchQuery = "";
     window.lineStatusFilter = "all";
     window.lineCarrierFilter = "all";
-    window.lineSortBy = "default";
-    window.isLineCompactMode = false;
+    window.lineSortBy = "targetAsc";
+    window.isLineCompactMode = true;
     window.expandedLineIds = {};
+    window.selectedDashboardYM = "";
     window.tempRawGifts = null;
     window.mainCardSelectedOptionMap = {};
     window.giftAlarmTimerId = null;
+    window.modalPayMonthlyRecords = {};
+    window.modalCurrentPayYM = "";
+
+    window.appMetaData = {
+      version: "v2.0",
+      subtitle: "알뜰폰 사은품을 요금제·유지기간 및 종료월 지정, 일할계산을 통해 월별 순이익으로 산출합니다.",
+      changelog: "• 회선 관리자 매월 기준 요금납부 현황 및 미납 회선 필터 추가\n• 이벤트 종료 당일 '오늘 종료예정' 강조 배지 표시 적용"
+    };
+
+    window.renderAppMetaUI = function() {
+      const verEl = document.getElementById("appVersionBadge");
+      const subEl = document.getElementById("appSubtitleText");
+      const chgVerEl = document.getElementById("changelogVersionLabel");
+      const chgContentEl = document.getElementById("appChangelogContent");
+      if (verEl) verEl.innerText = window.appMetaData.version || "v2.0";
+      if (subEl) subEl.innerText = window.appMetaData.subtitle || "";
+      if (chgVerEl) chgVerEl.innerText = window.appMetaData.version || "v2.0";
+      if (chgContentEl) chgContentEl.innerText = window.appMetaData.changelog || "등록된 변동사항이 없습니다.";
+    };
+
+    window.toggleChangelogBox = function() {
+      const box = document.getElementById("appChangelogBox");
+      if (box) box.classList.toggle("hidden");
+    };
+
+    window.openAppMetaModal = function() {
+      if (!window.isAdminMode) return;
+      document.getElementById("metaVersionInput").value = window.appMetaData.version || "v2.0";
+      document.getElementById("metaSubtitleInput").value = window.appMetaData.subtitle || "";
+      document.getElementById("metaChangelogInput").value = window.appMetaData.changelog || "";
+      document.getElementById("appMetaModal").classList.remove("hidden");
+    };
+
+    window.closeAppMetaModal = function() {
+      const modal = document.getElementById("appMetaModal");
+      if (modal) modal.classList.add("hidden");
+    };
+
+    window.saveAppMetaForm = async function(e) {
+      e.preventDefault();
+      if (!window.isAdminMode) return;
+      window.appMetaData = {
+        version: document.getElementById("metaVersionInput").value.trim() || "v2.0",
+        subtitle: document.getElementById("metaSubtitleInput").value.trim(),
+        changelog: document.getElementById("metaChangelogInput").value.trim()
+      };
+      try {
+        localStorage.setItem("ssalmuk_app_meta", JSON.stringify(window.appMetaData));
+        if (!window.isUseLocalStorage) {
+          await setDoc(doc(db, "ssalmuk_stats", "app_meta"), window.appMetaData, { merge: true });
+        }
+      } catch (err) {}
+      window.renderAppMetaUI();
+      window.closeAppMetaModal();
+    };
+
+    async function loadAppMetaStorage() {
+      try {
+        const localRaw = localStorage.getItem("ssalmuk_app_meta");
+        if (localRaw) {
+          const parsed = JSON.parse(localRaw);
+          if (parsed && typeof parsed === "object") {
+            window.appMetaData = { ...window.appMetaData, ...parsed };
+          }
+        }
+      } catch (e) {}
+
+      try {
+        const metaSnap = await getDoc(doc(db, "ssalmuk_stats", "app_meta"));
+        if (metaSnap.exists()) {
+          const remote = metaSnap.data();
+          window.appMetaData = {
+            version: remote.version || window.appMetaData.version,
+            subtitle: remote.subtitle || window.appMetaData.subtitle,
+            changelog: remote.changelog !== undefined ? remote.changelog : window.appMetaData.changelog
+          };
+          localStorage.setItem("ssalmuk_app_meta", JSON.stringify(window.appMetaData));
+        }
+      } catch (e) {}
+      window.renderAppMetaUI();
+    }
+
+    // ==================== 요금납부 현황 헬퍼 함수 (매월 기준) ====================
+    const PRESET_PAY_METHODS = ["현대카드", "신한카드", "KB국민카드", "삼성카드", "롯데카드", "우리카드", "하나카드", "은행이체"];
+
+    window.getCurrentYMKey = function() {
+      const now = new Date();
+      return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+    };
+
+    window.normalizePaymentInfo = function(line, targetYM = null) {
+      const ym = targetYM || window.getCurrentYMKey();
+      const p = (line && line.paymentInfo && typeof line.paymentInfo === "object") ? line.paymentInfo : {};
+      const monthlyRecords = (p.monthlyRecords && typeof p.monthlyRecords === "object") ? p.monthlyRecords : {};
+      const rec = monthlyRecords[ym];
+
+      let rawPrepayments = [];
+      if (rec && Array.isArray(rec.prepayments)) {
+        rawPrepayments = rec.prepayments;
+      } else if (Array.isArray(p.prepayments)) {
+        // 기존 단일 월 구조 데이터는 해당 월(또는 현재 월)로 자동 호환
+        rawPrepayments = p.prepayments.filter(item => !item.date || item.date.startsWith(ym) || Object.keys(monthlyRecords).length === 0);
+      }
+
+      const prepayments = rawPrepayments.map(item => ({
+        date: (item && item.date) ? String(item.date) : "",
+        amount: parseInt(item && item.amount, 10) || 0
+      }));
+      const prepaidSum = prepayments.reduce((acc, cur) => acc + (parseInt(cur.amount, 10) || 0), 0);
+      const monthlyFee = parseInt(line && line.monthlyFee, 10) || 0;
+      const remainingAmount = monthlyFee - prepaidSum;
+
+      return {
+        ym,
+        method: ((rec && rec.method) || p.method || "현대카드").trim(),
+        autoDebitDay: (rec && rec.autoDebitDay !== undefined)
+          ? (parseInt(rec.autoDebitDay, 10) || "")
+          : (p.autoDebitDay ? (parseInt(p.autoDebitDay, 10) || "") : ""),
+        prepayments,
+        prepaidSum,
+        remainingAmount,
+        monthlyRecords
+      };
+    };
+
+    window.collectCurrentModalMonthPaymentToRecords = function() {
+      if (!window.modalCurrentPayYM) return;
+      const prepayRows = document.querySelectorAll("#linePrepaymentsContainer .prepay-row");
+      const prepayments = [];
+      prepayRows.forEach(r => {
+        const pDate = (r.querySelector(".prepay-date")?.value || "").trim();
+        const pAmt = parseInt(r.querySelector(".prepay-amount")?.value, 10) || 0;
+        if (pDate || pAmt > 0) {
+          prepayments.push({ date: pDate, amount: pAmt });
+        }
+      });
+      window.modalPayMonthlyRecords[window.modalCurrentPayYM] = { prepayments };
+    };
+
+    window.onPayTargetMonthChange = function(newYM) {
+      if (!newYM) return;
+      window.collectCurrentModalMonthPaymentToRecords();
+      window.modalCurrentPayYM = newYM;
+      const rec = window.modalPayMonthlyRecords[newYM] || { prepayments: [] };
+      window.renderPrepaymentRows(rec.prepayments || []);
+    };
+
+    window.onPayMethodSelectChange = function(val) {
+      const customInput = document.getElementById("payMethodCustom");
+      if (!customInput) return;
+      if (val === "custom") {
+        customInput.classList.remove("hidden");
+        customInput.required = true;
+        customInput.focus();
+      } else {
+        customInput.classList.add("hidden");
+        customInput.required = false;
+      }
+    };
+
+    window.setPayMethodValueToForm = function(method) {
+      const sel = document.getElementById("payMethodSelect");
+      const customInput = document.getElementById("payMethodCustom");
+      if (!sel || !customInput) return;
+
+      const cleanMethod = (method || "현대카드").trim();
+      if (PRESET_PAY_METHODS.includes(cleanMethod)) {
+        sel.value = cleanMethod;
+        customInput.value = "";
+        customInput.classList.add("hidden");
+        customInput.required = false;
+      } else {
+        sel.value = "custom";
+        customInput.value = cleanMethod;
+        customInput.classList.remove("hidden");
+        customInput.required = true;
+      }
+    };
+
+    window.getPayMethodValueFromForm = function() {
+      const sel = document.getElementById("payMethodSelect");
+      const customInput = document.getElementById("payMethodCustom");
+      if (!sel) return "현대카드";
+      if (sel.value === "custom") {
+        return (customInput ? customInput.value.trim() : "") || "기타";
+      }
+      return sel.value;
+    };
+
+    window.addPrepaymentRow = function(date = "", amount = "") {
+      if (!window.isAdminMode) return;
+      const container = document.getElementById("linePrepaymentsContainer");
+      if (!container) return;
+
+      const emptyMsg = container.querySelector(".empty-prepay-msg");
+      if (emptyMsg) emptyMsg.remove();
+
+      const defaultDate = date || window.getLocalTodayDateStr(0);
+      const div = document.createElement("div");
+      div.className = "bg-white p-2 rounded-xl border border-sky-200 flex items-center gap-1.5 prepay-row shadow-2xs";
+      div.innerHTML = `
+        <input type="date" value="${defaultDate}" class="prepay-date flex-1 min-w-0 p-1.5 bg-slate-50 border border-slate-300 rounded-lg text-[11px] font-semibold text-slate-800 focus:border-sky-500 focus:outline-none">
+        <input type="number" placeholder="선납금액(원)" value="${amount}" oninput="recalcLinePaymentRemaining()" class="prepay-amount w-28 sm:w-32 shrink-0 p-1.5 bg-slate-50 border border-slate-300 rounded-lg text-[11px] font-black text-sky-700 focus:border-sky-500 focus:outline-none">
+        <button type="button" onclick="this.closest('.prepay-row').remove(); recalcLinePaymentRemaining();" title="선납 내역 삭제" class="w-7 h-7 shrink-0 rounded-lg text-rose-500 hover:bg-rose-50 flex items-center justify-center transition">
+          <i class="fa-solid fa-trash-can text-xs"></i>
+        </button>
+      `;
+      container.appendChild(div);
+      window.recalcLinePaymentRemaining();
+    };
+
+    window.renderPrepaymentRows = function(prepaymentsList = []) {
+      const container = document.getElementById("linePrepaymentsContainer");
+      if (!container) return;
+      container.innerHTML = "";
+
+      if (!Array.isArray(prepaymentsList) || prepaymentsList.length === 0) {
+        container.innerHTML = `
+          <div class="empty-prepay-msg text-center py-2 text-[10px] text-slate-400 bg-white/80 rounded-xl border border-dashed border-sky-200">
+            선납부 내역이 없습니다. [+ 선납부 추가]로 여러 건을 등록할 수 있습니다.
+          </div>
+        `;
+        window.recalcLinePaymentRemaining();
+        return;
+      }
+
+      prepaymentsList.forEach(item => {
+        window.addPrepaymentRow(item.date || "", item.amount || "");
+      });
+      window.recalcLinePaymentRemaining();
+    };
+
+    window.recalcLinePaymentRemaining = function() {
+      const feeInput = document.getElementById("lineMonthlyFee");
+      const monthlyFee = parseInt(feeInput ? feeInput.value : 0, 10) || 0;
+
+      const rows = document.querySelectorAll("#linePrepaymentsContainer .prepay-row");
+      let prepaidSum = 0;
+      rows.forEach(row => {
+        const amt = parseInt(row.querySelector(".prepay-amount")?.value, 10) || 0;
+        prepaidSum += amt;
+      });
+
+      const remaining = monthlyFee - prepaidSum;
+
+      const feeTextEl = document.getElementById("payCalcMonthlyFeeText");
+      const sumTextEl = document.getElementById("payCalcPrepaidSumText");
+      const countEl = document.getElementById("payCalcPrepaidCount");
+      const remTextEl = document.getElementById("payCalcRemainingText");
+      const remHiddenEl = document.getElementById("linePaymentRemainingAmount");
+
+      if (feeTextEl) feeTextEl.innerText = `${window.fmt(monthlyFee)}원`;
+      if (sumTextEl) sumTextEl.innerText = `-${window.fmt(prepaidSum)}원`;
+      if (countEl) countEl.innerText = `${rows.length}`;
+      if (remHiddenEl) remHiddenEl.value = remaining;
+
+      if (remTextEl) {
+        if (remaining > 0) {
+          remTextEl.innerText = `${window.fmt(remaining)}원`;
+          remTextEl.className = "text-sm font-black text-rose-600";
+        } else if (remaining === 0) {
+          remTextEl.innerText = `0원 (완납)`;
+          remTextEl.className = "text-sm font-black text-emerald-600";
+        } else {
+          remTextEl.innerText = `${window.fmt(remaining)}원 (초과선납)`;
+          remTextEl.className = "text-sm font-black text-sky-600";
+        }
+      }
+    };
 
     window.getTodayDueGiftsList = function() {
       const today = new Date();
@@ -1461,6 +1888,7 @@
       }
       const sel = document.getElementById("linePresetQuickSelect");
       if (sel) sel.value = "";
+      window.recalcLinePaymentRemaining();
     };
 
     window.openPresetModal = function(editId = null) {
@@ -1592,17 +2020,20 @@
       checkAdminMode();
       
       const addPlanBtn = document.getElementById("adminBtnAddPlan");
+      const editAppMetaBtn = document.getElementById("adminBtnEditAppMeta");
       const controlBar = document.getElementById("adminControlBar");
       const detailActionBtns = document.getElementById("adminDetailActionBtns");
       const adminTabNav = document.getElementById("adminTabNav");
 
       if (window.isAdminMode) {
         if (addPlanBtn) { addPlanBtn.classList.remove("hidden"); addPlanBtn.classList.add("flex"); }
+        if (editAppMetaBtn) { editAppMetaBtn.classList.remove("hidden"); editAppMetaBtn.classList.add("inline-flex"); }
         if (controlBar) { controlBar.classList.remove("hidden"); controlBar.classList.add("flex"); }
         if (detailActionBtns) { detailActionBtns.classList.remove("hidden"); detailActionBtns.classList.add("flex"); }
         if (adminTabNav) { adminTabNav.classList.remove("hidden"); }
       } else {
         if (addPlanBtn) addPlanBtn.classList.add("hidden");
+        if (editAppMetaBtn) editAppMetaBtn.classList.add("hidden");
         if (controlBar) controlBar.classList.add("hidden");
         if (detailActionBtns) detailActionBtns.classList.add("hidden");
         if (adminTabNav) adminTabNav.classList.add("hidden");
@@ -1692,6 +2123,9 @@
                 ...l,
                 planName: l.planName || existing.planName || "",
                 giftReceiveDate: l.giftReceiveDate || existing.giftReceiveDate || "",
+                paymentInfo: (l.paymentInfo && typeof l.paymentInfo === "object")
+                  ? { ...(existing.paymentInfo || {}), ...l.paymentInfo }
+                  : (existing.paymentInfo || null),
                 rawGifts: (l.rawGifts && l.rawGifts.length > 0) ? l.rawGifts : (existing.rawGifts || []),
                 receivedGifts: { ...(existing.receivedGifts || {}), ...(l.receivedGifts || {}) },
                 giftDates: { ...(existing.giftDates || {}), ...(l.giftDates || {}) },
@@ -1966,6 +2400,18 @@
         document.getElementById("lineGiftsSummary").value = line.giftsSummary || "";
         document.getElementById("lineMemo").value = line.memo || "";
 
+        const pay = window.normalizePaymentInfo(line);
+        window.modalPayMonthlyRecords = JSON.parse(JSON.stringify(pay.monthlyRecords || {}));
+        window.modalCurrentPayYM = pay.ym;
+        if (!window.modalPayMonthlyRecords[pay.ym]) {
+          window.modalPayMonthlyRecords[pay.ym] = { prepayments: pay.prepayments };
+        }
+        const monthInput = document.getElementById("payTargetMonthInput");
+        if (monthInput) monthInput.value = pay.ym;
+        window.setPayMethodValueToForm(pay.method);
+        document.getElementById("payAutoDebitDay").value = pay.autoDebitDay;
+        window.renderPrepaymentRows(pay.prepayments);
+
         window.renderLineModalGiftsList(line.rawGifts || [], line.giftDays || {}, resolvedDefaultDay);
 
         if (line.planName) {
@@ -1977,10 +2423,14 @@
       } else if (defaultData) {
         document.getElementById("lineModalHeaderTitle").innerText = "회선 추가 (요금제 연동)";
         window.setLineCarrierValueToForm(defaultData.carrier || "");
-        window.setLinePlanNameValueToForm(defaultData.planName || "");
-        document.getElementById("lineMonthlyFee").value = defaultData.monthlyFee || 0;
-        document.getElementById("lineGiftsSummary").value = defaultData.giftsSummary || "";
-        document.getElementById("lineActivationDate").value = defaultData.activationDate || new Date().toISOString().slice(0, 10);
+        const curYM = window.getCurrentYMKey();
+        window.modalPayMonthlyRecords = { [curYM]: { prepayments: [] } };
+        window.modalCurrentPayYM = curYM;
+        const monthInput = document.getElementById("payTargetMonthInput");
+        if (monthInput) monthInput.value = curYM;
+        window.setPayMethodValueToForm("현대카드");
+        document.getElementById("payAutoDebitDay").value = "";
+        window.renderPrepaymentRows([]);
         
         const copiedGifts = JSON.parse(JSON.stringify(defaultData.rawGifts || []));
         window.renderLineModalGiftsList(copiedGifts, {}, defaultData.giftReceiveDay || "");
@@ -1999,14 +2449,20 @@
         window.setLinePlanNameValueToForm("");
         bannerEl.classList.add("hidden");
         const today = new Date().toISOString().slice(0, 10);
-        document.getElementById("lineActivationDate").value = today;
-        const d = new Date();
-        d.setMonth(d.getMonth() + 6);
-        document.getElementById("lineTargetDate").value = d.toISOString().slice(0, 10);
+        const curYM = window.getCurrentYMKey();
+        window.modalPayMonthlyRecords = { [curYM]: { prepayments: [] } };
+        window.modalCurrentPayYM = curYM;
+        const monthInput = document.getElementById("payTargetMonthInput");
+        if (monthInput) monthInput.value = curYM;
+        window.setPayMethodValueToForm("현대카드");
+        document.getElementById("payAutoDebitDay").value = "";
+        window.renderPrepaymentRows([]);
+
         window.renderLineModalGiftsList([], {}, "");
         window.tempRawGifts = [];
       }
 
+      window.recalcLinePaymentRemaining();
       document.getElementById("lineModal").classList.remove("hidden");
     }
 
@@ -2020,6 +2476,19 @@
 
       const editId = document.getElementById("lineEditId").value;
       const existingLine = editId ? window.linesData.find(l => l.id === editId) : null;
+      const monthlyFee = parseInt(document.getElementById("lineMonthlyFee").value, 10) || 0;
+
+      // 요금납부 현황 수집
+      window.collectCurrentModalMonthPaymentToRecords();
+      const curYM = window.getCurrentYMKey();
+      const payMethod = window.getPayMethodValueFromForm();
+      const autoDebitDayRaw = parseInt(document.getElementById("payAutoDebitDay").value, 10);
+      const autoDebitDay = (!isNaN(autoDebitDayRaw) && autoDebitDayRaw >= 1 && autoDebitDayRaw <= 31) ? autoDebitDayRaw : "";
+
+      const activeMonthRec = window.modalPayMonthlyRecords[curYM] || { prepayments: [] };
+      const prepayments = activeMonthRec.prepayments || [];
+      const prepaidSum = prepayments.reduce((acc, cur) => acc + (cur.amount || 0), 0);
+      const remainingAmount = monthlyFee - prepaidSum;
 
       const lineGiftRows = document.querySelectorAll(".line-gift-row");
       const parsedGifts = [];
@@ -2054,7 +2523,15 @@
         alias: document.getElementById("lineAlias").value.trim(),
         carrier: window.getLineCarrierValueFromForm(),
         planName: window.getLinePlanNameValueFromForm(),
-        monthlyFee: parseInt(document.getElementById("lineMonthlyFee").value, 10) || 0,
+        monthlyFee,
+        paymentInfo: {
+          method: payMethod,
+          autoDebitDay,
+          prepayments,
+          prepaidSum,
+          remainingAmount,
+          monthlyRecords: window.modalPayMonthlyRecords
+        },
         giftReceiveDay: existingLine ? (existingLine.giftReceiveDay || "") : "",
         giftReceiveDate: existingLine ? (existingLine.giftReceiveDate || "") : "",
         activationDate: document.getElementById("lineActivationDate").value || "",
@@ -2243,18 +2720,23 @@
       document.querySelectorAll(".line-filter-chip").forEach(btn => {
         const f = btn.getAttribute("data-filter");
         const isSelected = f === window.lineStatusFilter;
+        const baseCls = f === "escaped"
+          ? "line-filter-chip col-span-2 w-full px-2.5 py-2 rounded-xl transition text-center"
+          : "line-filter-chip w-full px-2.5 py-2 rounded-xl transition text-center";
         if (isSelected) {
-          btn.className = "line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-slate-900 text-white shadow-2xs transition";
+          btn.className = `${baseCls} bg-slate-900 text-white shadow-2xs`;
+        } else if (f === "unpaid") {
+          btn.className = `${baseCls} bg-white text-rose-700 border border-rose-200 hover:bg-rose-50`;
         } else if (f === "donald") {
-          btn.className = "line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50 transition";
+          btn.className = `${baseCls} bg-white text-indigo-700 border border-indigo-200 hover:bg-indigo-50`;
         } else if (f === "unreceived") {
-          btn.className = "line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50 transition";
+          btn.className = `${baseCls} bg-white text-emerald-700 border border-emerald-200 hover:bg-emerald-50`;
         } else if (f === "urgent") {
-          btn.className = "line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-white text-amber-800 border border-amber-200 hover:bg-amber-50 transition";
+          btn.className = `${baseCls} bg-white text-amber-800 border border-amber-200 hover:bg-amber-50`;
         } else if (f === "escaped") {
-          btn.className = "line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-white text-purple-700 border border-purple-200 hover:bg-purple-50 transition";
+          btn.className = `${baseCls} bg-white text-purple-700 border border-purple-200 hover:bg-purple-50`;
         } else {
-          btn.className = "line-filter-chip shrink-0 px-3 py-1.5 rounded-xl bg-white text-slate-700 border border-slate-200 hover:bg-slate-50 transition";
+          btn.className = `${baseCls} bg-white text-slate-700 border border-slate-200 hover:bg-slate-50`;
         }
       });
       renderLinesList();
@@ -2286,41 +2768,20 @@
       renderLinesList();
     }
 
-    window.updateLineGiftDay = async function(lineId, gIdx, newDayVal) {
-      if (!window.isAdminMode) return;
-      const line = window.linesData.find(l => l.id === lineId);
-      if (!line) return;
-      if (!line.giftDays) line.giftDays = {};
-      const parsed = parseInt(newDayVal, 10);
-      if (!isNaN(parsed) && parsed >= 1 && parsed <= 31) {
-        line.giftDays[gIdx] = parsed;
-        if (line.rawGifts && line.rawGifts[gIdx]) {
-          line.rawGifts[gIdx].receiveDay = parsed;
-        }
-      } else {
-        delete line.giftDays[gIdx];
-        if (line.rawGifts && line.rawGifts[gIdx]) {
-          delete line.rawGifts[gIdx].receiveDay;
-        }
+    window.setLineScheduleMonth = function(lineId, monthIdx, scrollContainerEl = null) {
+      if (scrollContainerEl) {
+        window.lineMonthScrollMap[lineId] = scrollContainerEl.scrollLeft;
       }
-      await window.saveLinesStorage();
+      window.lineActiveMonthMap[lineId] = monthIdx;
       renderLinesList();
-    }
+    };
 
     window.changeLineScheduleMonth = function(lineId, delta, maxMonths) {
-      const cur = window.lineActiveMonthMap[lineId] || 1;
-      const next = Math.max(1, Math.min(maxMonths, cur + delta));
+      const current = window.lineActiveMonthMap[lineId] || 1;
+      const next = Math.min(maxMonths, Math.max(1, current + delta));
       window.lineActiveMonthMap[lineId] = next;
       renderLinesList();
-    }
-
-    window.setLineScheduleMonth = function(lineId, monthIdx, containerEl) {
-      window.lineActiveMonthMap[lineId] = monthIdx;
-      if (containerEl) {
-        window.lineMonthScrollMap[lineId] = containerEl.scrollLeft;
-      }
-      renderLinesList();
-    }
+    };
 
     window.toggleLineGiftReceived = async function(lineId, checkKey) {
       if (!window.isAdminMode) return;
@@ -2329,14 +2790,37 @@
       if (!line.receivedGifts) line.receivedGifts = {};
       line.receivedGifts[checkKey] = !line.receivedGifts[checkKey];
       await window.saveLinesStorage();
+      window.updateGiftAlarmUI();
       renderLinesList();
-    }
+    };
 
-    window.calculateLineGiftValForCurrentMonth = function(line) {
+    window.updateLineGiftDay = async function(lineId, gIdx, newDayVal) {
+      if (!window.isAdminMode) return;
+      const line = window.linesData.find(l => l.id === lineId);
+      if (!line) return;
+      if (!line.giftDays) line.giftDays = {};
+      const parsedDay = parseInt(newDayVal, 10);
+      if (!isNaN(parsedDay) && parsedDay >= 1 && parsedDay <= 31) {
+        line.giftDays[gIdx] = parsedDay;
+        if (line.rawGifts && line.rawGifts[gIdx]) {
+          line.rawGifts[gIdx].receiveDay = parsedDay;
+        }
+      } else {
+        delete line.giftDays[gIdx];
+        if (line.rawGifts && line.rawGifts[gIdx]) {
+          line.rawGifts[gIdx].receiveDay = "";
+        }
+      }
+      await window.saveLinesStorage();
+      window.updateGiftAlarmUI();
+      renderLinesList();
+    };
+
+    window.calculateLineGiftValForCurrentMonth = function(line, targetYM = null) {
       if (!line) return 0;
       let sum = 0;
       const today = new Date();
-      const currentYM = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+      const currentYM = targetYM || `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
 
       if (line.rawGifts && Array.isArray(line.rawGifts) && line.rawGifts.length > 0 && line.activationDate) {
         const actD = new Date(line.activationDate + "T00:00:00");
@@ -2375,6 +2859,25 @@
       return sum;
     }
 
+    window.onDashboardMonthChange = function(ymVal) {
+      if (!ymVal) return;
+      window.selectedDashboardYM = ymVal;
+      renderLinesList();
+    };
+
+    window.shiftDashboardMonth = function(delta) {
+      const curYM = window.selectedDashboardYM || window.getCurrentYMKey();
+      const [yStr, mStr] = curYM.split("-");
+      const d = new Date(parseInt(yStr, 10), parseInt(mStr, 10) - 1 + delta, 1);
+      window.selectedDashboardYM = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+      renderLinesList();
+    };
+
+    window.resetDashboardMonthToCurrent = function() {
+      window.selectedDashboardYM = window.getCurrentYMKey();
+      renderLinesList();
+    };
+
     function renderLinesList() {
       if (!window.isAdminMode) return;
       const container = document.getElementById("linesList");
@@ -2384,9 +2887,19 @@
       container.innerHTML = "";
 
       const today = new Date();
-      const currentMonthNum = today.getMonth() + 1;
-      const monthDisplayLabel = `${currentMonthNum}월`;
-      const currentYM = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+      const realCurrentYM = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}`;
+      if (!window.selectedDashboardYM) {
+        window.selectedDashboardYM = realCurrentYM;
+      }
+      const selectedYM = window.selectedDashboardYM;
+      const [selYStr, selMStr] = selectedYM.split("-");
+      const isCurrentRealMonth = (selectedYM === realCurrentYM);
+      const monthDisplayLabel = isCurrentRealMonth ? `${parseInt(selMStr, 10)}월` : `${selYStr}.${parseInt(selMStr, 10)}월`;
+
+      const pickerEl = document.getElementById("dashMonthPicker");
+      const resetTodayBtn = document.getElementById("dashResetTodayBtn");
+      if (pickerEl) pickerEl.value = selectedYM;
+      if (resetTodayBtn) resetTodayBtn.classList.toggle("hidden", isCurrentRealMonth);
 
       document.getElementById("dashCurrentMonthLabel").innerText = monthDisplayLabel;
       document.querySelectorAll(".dashMonthText").forEach(el => {
@@ -2395,29 +2908,47 @@
 
       const activeLines = window.linesData.filter(l => !l.isEscaped);
       const escapedLines = window.linesData.filter(l => !!l.isEscaped);
+      const unpaidLines = activeLines.filter(l => window.normalizePaymentInfo(l, selectedYM).remainingAmount > 0);
       const escapedCountEl = document.getElementById("escapedFilterCount");
+      const unpaidCountEl = document.getElementById("unpaidFilterCount");
       if (escapedCountEl) escapedCountEl.innerText = escapedLines.length;
+      if (unpaidCountEl) unpaidCountEl.innerText = unpaidLines.length;
 
-      let totalLines = activeLines.length;
+      // 기준월(selectedYM)에 유효했던 회선 필터링 (과거 월 조회 시 이미 탈출한 회선 중 해당 월까지 유지했던 회선도 합산)
+      const linesInSelectedMonth = window.linesData.filter(l => {
+        const actYM = (l.activationDate || "").slice(0, 7);
+        if (actYM && actYM > selectedYM) return false;
+        if (l.isEscaped) {
+          const endYM = (l.escapedDate || l.targetDate || "").slice(0, 7);
+          if (endYM && endYM < selectedYM) return false;
+        }
+        return true;
+      });
+
+      const totalLines = activeLines.length;
+      const dashLineCount = isCurrentRealMonth ? totalLines : linesInSelectedMonth.length;
       let urgentLines = 0;
       let safeLines = 0;
       let totalFee = 0;
-      let totalGiftValForCurrentMonth = 0;
+      let totalPrepaidAll = 0;
+      let totalRemainingFeeAll = 0;
+      let totalGiftValForSelectedMonth = 0;
       let totalReceivedGiftAll = 0;
       let totalPendingGiftAll = 0;
 
-      const todayMidnight = new Date();
-      todayMidnight.setHours(0, 0, 0, 0);
-
-      activeLines.forEach(line => {
+      linesInSelectedMonth.forEach(line => {
         totalFee += (line.monthlyFee || 0);
-        const lineMonthGift = window.calculateLineGiftValForCurrentMonth(line);
-        totalGiftValForCurrentMonth += lineMonthGift;
+        const pay = window.normalizePaymentInfo(line, selectedYM);
+        totalPrepaidAll += pay.prepaidSum;
+        totalRemainingFeeAll += Math.max(0, pay.remainingAmount);
+
+        const lineMonthGift = window.calculateLineGiftValForCurrentMonth(line, selectedYM);
+        totalGiftValForSelectedMonth += lineMonthGift;
 
         const schedule = window.getLineMonthlyGiftSchedule(line);
-        const currentMonthEntry = schedule.find(item => item.ymKey === currentYM);
-        if (currentMonthEntry && currentMonthEntry.giftObjects) {
-          currentMonthEntry.giftObjects.forEach(gObj => {
+        const selectedMonthEntry = schedule.find(item => item.ymKey === selectedYM);
+        if (selectedMonthEntry && selectedMonthEntry.giftObjects) {
+          selectedMonthEntry.giftObjects.forEach(gObj => {
             if (gObj.isReceived) {
               totalReceivedGiftAll += (gObj.val || 0);
             } else {
@@ -2425,20 +2956,27 @@
             }
           });
         }
+      });
 
+      activeLines.forEach(line => {
         const st = window.getLineStatusInfo(line.targetDate, line.activationDate, false);
         if (st.code === 'urgent' || st.code === 'ready') urgentLines++;
         else if (st.code === 'safe') safeLines++;
       });
 
-      const netSsal = totalGiftValForCurrentMonth - totalFee;
+      const netSsal = totalGiftValForSelectedMonth - totalFee;
 
-      document.getElementById("dashTotalLines").innerText = `${totalLines}개`;
+      document.getElementById("dashTotalLines").innerText = `${dashLineCount}개`;
       document.getElementById("dashSafeLines").innerText = `${safeLines}개`;
       document.getElementById("dashUrgentLines").innerText = `${urgentLines}개`;
       
       document.getElementById("dashTotalFee").innerText = `${window.fmt(totalFee)}원`;
-      document.getElementById("dashTotalGiftVal").innerText = `+${window.fmt(totalGiftValForCurrentMonth)}원`;
+      document.getElementById("dashTotalGiftVal").innerText = `+${window.fmt(totalGiftValForSelectedMonth)}원`;
+
+      const dashPrepaidEl = document.getElementById("dashTotalPrepaid");
+      const dashRemFeeEl = document.getElementById("dashTotalRemainingFee");
+      if (dashPrepaidEl) dashPrepaidEl.innerText = `${window.fmt(totalPrepaidAll)}원`;
+      if (dashRemFeeEl) dashRemFeeEl.innerText = `${window.fmt(totalRemainingFeeAll)}원`;
       
       const receivedEl = document.getElementById("dashReceivedGiftTotal");
       const pendingEl = document.getElementById("dashPendingGiftTotal");
@@ -2492,7 +3030,8 @@
           const carrier = (line.carrier || "").toLowerCase();
           const planName = (line.planName || "").toLowerCase();
           const memo = (line.memo || "").toLowerCase();
-          if (!alias.includes(query) && !carrier.includes(query) && !planName.includes(query) && !memo.includes(query)) {
+          const payMethod = (window.normalizePaymentInfo(line).method || "").toLowerCase();
+          if (!alias.includes(query) && !carrier.includes(query) && !planName.includes(query) && !memo.includes(query) && !payMethod.includes(query)) {
             return false;
           }
         }
@@ -2504,13 +3043,15 @@
 
         if (window.lineStatusFilter && window.lineStatusFilter !== "all" && window.lineStatusFilter !== "escaped") {
           const st = window.getLineStatusInfo(line.targetDate, line.activationDate, isLineEscaped);
-          if (window.lineStatusFilter === "donald") {
+          if (window.lineStatusFilter === "unpaid") {
+            if (window.normalizePaymentInfo(line, selectedYM).remainingAmount <= 0) return false;
+          } else if (window.lineStatusFilter === "donald") {
             const aliasLower = (line.alias || "").toLowerCase();
             const memoLower = (line.memo || "").toLowerCase();
             if (!aliasLower.includes("도날드") && !memoLower.includes("도날드")) return false;
           } else if (window.lineStatusFilter === "unreceived") {
             const schedule = window.getLineMonthlyGiftSchedule(line);
-            const curEntry = schedule.find(item => item.ymKey === currentYM);
+            const curEntry = schedule.find(item => item.ymKey === selectedYM);
             const hasUnreceived = curEntry && curEntry.giftObjects && curEntry.giftObjects.some(g => !g.isReceived);
             if (!hasUnreceived) return false;
           } else if (st.code !== window.lineStatusFilter) {
@@ -2572,12 +3113,19 @@
         const isEscaped = !!line.isEscaped;
         const statusInfo = window.getLineStatusInfo(line.targetDate, line.activationDate, isEscaped);
         const carrierBadgeStyle = window.getCarrierBadgeStyle(line.carrier);
-        const thisMonthGift = window.calculateLineGiftValForCurrentMonth(line);
+        const thisMonthGift = window.calculateLineGiftValForCurrentMonth(line, selectedYM);
         const monthlySchedule = window.getLineMonthlyGiftSchedule(line);
         const isCollapsed = window.isLineCompactMode && !window.expandedLineIds[line.id];
+        const pay = window.normalizePaymentInfo(line, selectedYM);
+
+        const remBadgeHtml = pay.remainingAmount > 0
+          ? `<span class="text-rose-600 font-black">${window.fmt(pay.remainingAmount)}원</span>`
+          : (pay.remainingAmount === 0
+              ? `<span class="text-emerald-600 font-black">0원 (완납)</span>`
+              : `<span class="text-sky-600 font-black">${window.fmt(pay.remainingAmount)}원 (초과)</span>`);
 
         if (isCollapsed) {
-          const curEntry = monthlySchedule.find(item => item.ymKey === currentYM);
+          const curEntry = monthlySchedule.find(item => item.ymKey === selectedYM);
           const unreceivedCount = (curEntry && curEntry.giftObjects) ? curEntry.giftObjects.filter(g => !g.isReceived).length : 0;
           const giftBadgeHtml = unreceivedCount > 0
             ? `<span class="px-1.5 py-0.5 bg-amber-100 text-amber-800 rounded text-[10px] font-black">미수령 ${unreceivedCount}건</span>`
@@ -2593,7 +3141,7 @@
                     ${giftBadgeHtml}
                   </div>
                   <div class="text-[10px] text-slate-500 truncate mt-0.5">
-                    ${line.planName || '기본 요금제'} · 월 ${window.fmt(line.monthlyFee)}원 ${thisMonthGift > 0 ? `· <span class="text-emerald-600 font-bold">${monthDisplayLabel} +${window.fmt(thisMonthGift)}원</span>` : ''}
+                    ${line.planName || '기본 요금제'} · 월 ${window.fmt(line.monthlyFee)}원 · ${pay.method}${pay.autoDebitDay ? `(${pay.autoDebitDay}일)` : ''}
                   </div>
                 </div>
               </div>
@@ -2606,14 +3154,42 @@
           return;
         }
 
-        let scheduleHtml = '';
+        // 카드 내 요금납부 현황 박스 HTML
+        const prepayItemsHtml = pay.prepayments.length > 0
+          ? `<div class="space-y-1 pt-1.5 border-t border-sky-200/70">
+               <div class="text-[10px] font-bold text-sky-900">선납부 내역 (${pay.prepayments.length}건 · 합계 ${window.fmt(pay.prepaidSum)}원)</div>
+               ${pay.prepayments.map(pr => `
+                 <div class="flex items-center justify-between text-[10px] bg-white px-2.5 py-1 rounded-lg border border-sky-100">
+                   <span class="font-semibold text-slate-600"><i class="fa-regular fa-calendar-check text-sky-600 mr-1"></i>${pr.date || '일자 미지정'}</span>
+                   <strong class="font-black text-sky-700">${window.fmt(pr.amount)}원</strong>
+                 </div>
+               `).join('')}
+             </div>`
+          : `<div class="text-[10px] text-slate-400 pt-1 border-t border-sky-200/60">등록된 선납부 내역이 없습니다.</div>`;
+
+        const paymentStatusBoxHtml = `
+          <div class="text-[11px] bg-sky-50/80 p-3 rounded-xl border border-sky-200 space-y-2">
+            <div class="flex items-center justify-between border-b border-sky-200/70 pb-1.5 gap-1.5 flex-wrap">
+              <strong class="text-sky-950 text-[11px] font-bold flex items-center gap-1">
+                <i class="fa-solid fa-credit-card text-sky-600"></i> ${monthDisplayLabel} 요금납부 현황 (매월 기준)
+              </strong>
+              <span class="text-[10px] font-bold text-sky-800 bg-white px-2 py-0.5 rounded-md border border-sky-200">
+                ${pay.method}${pay.autoDebitDay ? ` · 매월 ${pay.autoDebitDay}일 자동이체` : ''}
+              </span>
+            </div>
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-slate-600 font-semibold">${monthDisplayLabel} 납부 후 남은금액</span>
+              <span class="text-xs">${remBadgeHtml}</span>
+            </div>
+            ${prepayItemsHtml}
+          </div>
+        `;
+
+        let scheduleHtml = "";
         if (monthlySchedule.length > 0) {
-          const totalExpectedGift = monthlySchedule.reduce((acc, cur) => acc + cur.totalVal, 0);
-          let defaultMIdx = 1;
-          const currentMonthEntry = monthlySchedule.find(item => item.ymKey === currentYM);
-          if (currentMonthEntry) {
-            defaultMIdx = currentMonthEntry.mIndex;
-          }
+          const totalExpectedGift = monthlySchedule.reduce((acc, item) => acc + (item.totalVal || 0), 0);
+          const curMonthMatch = monthlySchedule.find(item => item.ymKey === selectedYM);
+          const defaultMIdx = curMonthMatch ? curMonthMatch.mIndex : 1;
           const activeMIdx = Math.min(monthlySchedule.length, Math.max(1, window.lineActiveMonthMap[line.id] || defaultMIdx));
           const activeMonthData = monthlySchedule[activeMIdx - 1];
 
@@ -2768,7 +3344,9 @@
               ` : ''}
             </div>
 
+            ${paymentStatusBoxHtml}
             ${scheduleHtml}
+
             <div class="flex justify-between items-center gap-1.5 pt-1 border-t border-slate-100 text-xs">
               <div>
                 ${isEscaped
@@ -2994,6 +3572,7 @@
       const isEnded = plan.status === 'ended' || isAutoExpired;
       const isEarlyEnded = plan.status === 'earlyEnded';
       const hasEndedStatus = isEnded || isEarlyEnded;
+      const isDueToday = !hasEndedStatus && plan.eventEndDate === todayStr;
 
       const cardOpacityClass = hasEndedStatus ? 'opacity-60 bg-slate-100/90 border-slate-300' : 'bg-white border-slate-200 hover:border-orange-400 hover:shadow-ssal-hover';
       
@@ -3002,6 +3581,8 @@
         statusBadgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-200 rounded-md">조기종료</span>`;
       } else if (isEnded) {
         statusBadgeHtml = `<span class="px-2 py-0.5 text-[10px] font-bold bg-rose-100 text-rose-700 border border-rose-200 rounded-md">종료</span>`;
+      } else if (isDueToday) {
+        statusBadgeHtml = `<span class="px-2 py-0.5 text-[10px] font-black bg-rose-600 text-white rounded-md animate-pulse">오늘 종료예정</span>`;
       }
 
       let adminStatusButtonsHtml = '';
@@ -3074,11 +3655,11 @@
             </div>
           </div>
 
-          <div class="flex items-center justify-between bg-amber-50/90 border border-amber-200 px-3 py-1.5 rounded-xl text-xs font-bold text-slate-800">
-            <span class="flex items-center gap-1.5 text-amber-900 text-[11px]">
-              <i class="fa-solid fa-calendar-days text-orange-600"></i> 이벤트 기간
+          <div class="flex items-center justify-between ${isDueToday ? 'bg-rose-100/90 border-rose-300' : 'bg-amber-50/90 border-amber-200'} border px-3 py-1.5 rounded-xl text-xs font-bold text-slate-800">
+            <span class="flex items-center gap-1.5 ${isDueToday ? 'text-rose-900 font-black' : 'text-amber-900'} text-[11px]">
+              <i class="fa-solid ${isDueToday ? 'fa-hourglass-end text-rose-600' : 'fa-calendar-days text-orange-600'}"></i> ${isDueToday ? '오늘 마감 이벤트' : '이벤트 기간'}
             </span>
-            <span class="text-orange-700 font-extrabold text-xs">
+            <span class="${isDueToday ? 'text-rose-700 font-black' : 'text-orange-700 font-extrabold'} text-xs">
               ${plan.startDate || ''} ~ ${plan.eventEndDate || ''}
             </span>
           </div>
@@ -3224,12 +3805,6 @@
       document.getElementById("detailSubPlanSelect").value = window.currentSelectedOptionIdx;
       const plan = window.plansData.find(p => p.id === window.currentPlanId);
       if (plan) renderDetailGiftsList(plan);
-      updateCalculations();
-    }
-
-    window.syncOptionSelect = function(val) {
-      window.currentSelectedOptionIdx = parseInt(val, 10);
-      document.getElementById("detailSubPlanSelect").value = window.currentSelectedOptionIdx;
       updateCalculations();
     }
 
@@ -3814,6 +4389,7 @@
 
     async function initApp() {
       applyAdminUIMode();
+      await loadAppMetaStorage();
       await loadStorage();
       renderMainList();
       initVisitorCounter();
