@@ -722,31 +722,27 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-              <!-- 1. 납부방법 -->
+            <div class="grid grid-cols-1 gap-2.5">
+              <!-- 1. 납부방법 (직접 입력 전용) -->
               <div>
-                <label class="block font-bold text-slate-700 mb-1">1. 납부방법</label>
-                <select id="payMethodSelect" onchange="onPayMethodSelectChange(this.value)" class="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-800 focus:border-sky-500 focus:outline-none">
-                  <option value="현대카드">현대카드</option>
-                  <option value="신한카드">신한카드</option>
-                  <option value="KB국민카드">KB국민카드</option>
-                  <option value="삼성카드">삼성카드</option>
-                  <option value="롯데카드">롯데카드</option>
-                  <option value="우리카드">우리카드</option>
-                  <option value="하나카드">하나카드</option>
-                  <option value="은행이체">은행이체</option>
-                  <option value="custom">+ 직접 입력</option>
-                </select>
-                <input type="text" id="payMethodCustom" placeholder="납부방법 직접 입력 (예: 카카오페이, 농협계좌)" class="hidden w-full mt-1.5 p-2 bg-white border border-sky-300 rounded-xl font-bold text-slate-900 focus:border-sky-500 focus:outline-none">
+                <label class="block font-bold text-slate-700 mb-1">1. 납부방법 (직접 입력)</label>
+                <div class="flex items-center gap-1.5">
+                  <input type="text" id="payMethodCustom" placeholder="예: 현대카드, 카카오페이, 농협계좌" class="flex-1 min-w-0 p-2 bg-white border border-slate-300 rounded-xl font-bold text-slate-900 focus:border-sky-500 focus:outline-none">
+                  <button type="button" onclick="clearPayMethod()" title="납부방법 삭제" class="shrink-0 px-2.5 py-2 bg-white hover:bg-rose-50 border border-rose-200 text-rose-600 rounded-xl font-bold text-[11px] transition flex items-center gap-1">
+                    <i class="fa-solid fa-trash-can text-[11px]"></i> 삭제
+                  </button>
+                </div>
               </div>
 
-              <!-- 2. 자동이체날짜 -->
+              <!-- 2. 자동이체 (통신사 결제 차수 선택) -->
               <div>
-                <label class="block font-bold text-slate-700 mb-1">2. 자동이체날짜 (매월)</label>
-                <div class="flex items-center gap-1.5">
-                  <input type="number" id="payAutoDebitDay" min="1" max="31" placeholder="예: 26" class="w-full p-2 bg-white border border-slate-300 rounded-xl font-black text-sky-700 focus:border-sky-500 focus:outline-none">
-                  <span class="text-xs font-bold text-slate-600 shrink-0">일</span>
-                </div>
+                <label class="block font-bold text-slate-700 mb-1">2. 자동이체 (통신사 결제 차수)</label>
+                <select id="payAutoDebitRound" class="w-full p-2 bg-white border border-slate-300 rounded-xl font-bold text-sky-700 focus:border-sky-500 focus:outline-none">
+                  <option value="">선택 안 함</option>
+                  <option value="1">1차</option>
+                  <option value="2">2차</option>
+                  <option value="3">3차</option>
+                </select>
               </div>
             </div>
 
@@ -776,6 +772,12 @@
                 <strong id="payCalcRemainingText" class="text-sm font-black text-rose-600">0원</strong>
               </div>
               <input type="hidden" id="linePaymentRemainingAmount" value="0">
+              <label class="flex items-start gap-2 pt-2 border-t border-slate-100 cursor-pointer select-none">
+                <input type="checkbox" id="linePaymentDone" onchange="recalcLinePaymentRemaining()" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0 mt-0.5">
+                <span class="text-[11px] font-black text-slate-800 leading-snug">5. 납부 완료 체크
+                  <span class="block text-[10px] font-semibold text-slate-500 mt-0.5">체크하면 선납 후 남은 금액(<strong id="payCalcSettleText" class="text-emerald-700">0원</strong>)을 납부완료로 처리합니다.</span>
+                </span>
+              </label>
             </div>
           </div>
 
@@ -932,6 +934,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getFirestore, collection, getDocs, setDoc, doc, deleteDoc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDnKOnOEjoZOOJpK2T2mpyRmJr5s2Kkdmo",
@@ -944,6 +947,8 @@
 
     const app = initializeApp(firebaseConfig);
     const db = getFirestore(app);
+    let auth = null;
+    try { auth = getAuth(app); } catch (e) {}
     const plansCollection = collection(db, "ssalmuk_plans");
     const linesCollection = collection(db, "ssalmuk_lines");
     const presetsCollection = collection(db, "ssalmuk_presets");
@@ -1053,7 +1058,6 @@
     }
 
     // ==================== 요금납부 현황 헬퍼 함수 (매월 기준) ====================
-    const PRESET_PAY_METHODS = ["현대카드", "신한카드", "KB국민카드", "삼성카드", "롯데카드", "우리카드", "하나카드", "은행이체"];
 
     window.getCurrentYMKey = function() {
       const now = new Date();
@@ -1080,19 +1084,41 @@
       }));
       const prepaidSum = prepayments.reduce((acc, cur) => acc + (parseInt(cur.amount, 10) || 0), 0);
       const monthlyFee = parseInt(line && line.monthlyFee, 10) || 0;
-      const remainingAmount = monthlyFee - prepaidSum;
+
+      // 선납 후 남은 금액(원본) / 납부완료 체크 시 남은 금액은 납부완료 처리
+      const rawRemaining = monthlyFee - prepaidSum;
+      const isPaid = !!(rec && rec.paid);
+      const paidAt = (isPaid && rec.paidAt) ? String(rec.paidAt) : "";
+      const settledAmount = isPaid ? Math.max(0, rawRemaining) : 0;
+      const remainingAmount = isPaid ? Math.min(0, rawRemaining) : rawRemaining;
+
+      // 납부방법: 직접 입력값 그대로 (삭제하면 빈 값)
+      let method = "";
+      if (rec && rec.method !== undefined) method = String(rec.method || "").trim();
+      else if (p.method !== undefined) method = String(p.method || "").trim();
+
+      // 자동이체: 통신사 결제 차수 (1차·2차·3차 중 선택)
+      const roundNum = parseInt(p.autoDebitRound, 10);
+      const autoDebitRound = (roundNum >= 1 && roundNum <= 3) ? roundNum : "";
 
       return {
         ym,
-        method: ((rec && rec.method) || p.method || "현대카드").trim(),
-        autoDebitDay: (rec && rec.autoDebitDay !== undefined)
-          ? (parseInt(rec.autoDebitDay, 10) || "")
-          : (p.autoDebitDay ? (parseInt(p.autoDebitDay, 10) || "") : ""),
+        method,
+        autoDebitRound,
         prepayments,
         prepaidSum,
+        rawRemaining,
+        isPaid,
+        paidAt,
+        settledAmount,
         remainingAmount,
         monthlyRecords
       };
+    };
+
+    // 자동이체 차수 표시용 텍스트 (예: "2차")
+    window.formatAutoDebitText = function(pay) {
+      return pay.autoDebitRound ? `${pay.autoDebitRound}차` : "";
     };
 
     window.collectCurrentModalMonthPaymentToRecords = function() {
@@ -1106,7 +1132,11 @@
           prepayments.push({ date: pDate, amount: pAmt });
         }
       });
-      window.modalPayMonthlyRecords[window.modalCurrentPayYM] = { prepayments };
+      const doneEl = document.getElementById("linePaymentDone");
+      const prevRec = window.modalPayMonthlyRecords[window.modalCurrentPayYM] || {};
+      const rec = { prepayments, paid: !!(doneEl && doneEl.checked) };
+      if (rec.paid) rec.paidAt = prevRec.paidAt || window.getLocalTodayDateStr(0);
+      window.modalPayMonthlyRecords[window.modalCurrentPayYM] = rec;
     };
 
     window.onPayTargetMonthChange = function(newYM) {
@@ -1114,49 +1144,42 @@
       window.collectCurrentModalMonthPaymentToRecords();
       window.modalCurrentPayYM = newYM;
       const rec = window.modalPayMonthlyRecords[newYM] || { prepayments: [] };
+      window.setPaymentDoneToForm(!!rec.paid);
       window.renderPrepaymentRows(rec.prepayments || []);
     };
 
-    window.onPayMethodSelectChange = function(val) {
-      const customInput = document.getElementById("payMethodCustom");
-      if (!customInput) return;
-      if (val === "custom") {
-        customInput.classList.remove("hidden");
-        customInput.required = true;
-        customInput.focus();
-      } else {
-        customInput.classList.add("hidden");
-        customInput.required = false;
-      }
-    };
-
     window.setPayMethodValueToForm = function(method) {
-      const sel = document.getElementById("payMethodSelect");
-      const customInput = document.getElementById("payMethodCustom");
-      if (!sel || !customInput) return;
-
-      const cleanMethod = (method || "현대카드").trim();
-      if (PRESET_PAY_METHODS.includes(cleanMethod)) {
-        sel.value = cleanMethod;
-        customInput.value = "";
-        customInput.classList.add("hidden");
-        customInput.required = false;
-      } else {
-        sel.value = "custom";
-        customInput.value = cleanMethod;
-        customInput.classList.remove("hidden");
-        customInput.required = true;
-      }
+      const input = document.getElementById("payMethodCustom");
+      if (input) input.value = (method || "").trim();
     };
 
     window.getPayMethodValueFromForm = function() {
-      const sel = document.getElementById("payMethodSelect");
-      const customInput = document.getElementById("payMethodCustom");
-      if (!sel) return "현대카드";
-      if (sel.value === "custom") {
-        return (customInput ? customInput.value.trim() : "") || "기타";
-      }
-      return sel.value;
+      const input = document.getElementById("payMethodCustom");
+      return input ? input.value.trim() : "";
+    };
+
+    // 납부방법 삭제 (입력칸 비우기)
+    window.clearPayMethod = function() {
+      const input = document.getElementById("payMethodCustom");
+      if (!input) return;
+      input.value = "";
+      input.focus();
+    };
+
+    window.setAutoDebitRoundToForm = function(round) {
+      const el = document.getElementById("payAutoDebitRound");
+      if (el) el.value = round ? String(round) : "";
+    };
+
+    window.getAutoDebitRoundFromForm = function() {
+      const el = document.getElementById("payAutoDebitRound");
+      const v = parseInt(el ? el.value : "", 10);
+      return (v >= 1 && v <= 3) ? v : "";
+    };
+
+    window.setPaymentDoneToForm = function(checked) {
+      const el = document.getElementById("linePaymentDone");
+      if (el) el.checked = !!checked;
     };
 
     window.addPrepaymentRow = function(date = "", amount = "") {
@@ -1213,25 +1236,31 @@
         prepaidSum += amt;
       });
 
-      const remaining = monthlyFee - prepaidSum;
+      const rawRemaining = monthlyFee - prepaidSum;
+      const doneEl = document.getElementById("linePaymentDone");
+      const isPaid = !!(doneEl && doneEl.checked);
+      const settleAmount = isPaid ? Math.max(0, rawRemaining) : 0;
+      const remaining = isPaid ? Math.min(0, rawRemaining) : rawRemaining;
 
       const feeTextEl = document.getElementById("payCalcMonthlyFeeText");
       const sumTextEl = document.getElementById("payCalcPrepaidSumText");
       const countEl = document.getElementById("payCalcPrepaidCount");
       const remTextEl = document.getElementById("payCalcRemainingText");
       const remHiddenEl = document.getElementById("linePaymentRemainingAmount");
+      const settleTextEl = document.getElementById("payCalcSettleText");
 
       if (feeTextEl) feeTextEl.innerText = `${window.fmt(monthlyFee)}원`;
       if (sumTextEl) sumTextEl.innerText = `-${window.fmt(prepaidSum)}원`;
       if (countEl) countEl.innerText = `${rows.length}`;
       if (remHiddenEl) remHiddenEl.value = remaining;
+      if (settleTextEl) settleTextEl.innerText = `${window.fmt(Math.max(0, rawRemaining))}원`;
 
       if (remTextEl) {
         if (remaining > 0) {
           remTextEl.innerText = `${window.fmt(remaining)}원`;
           remTextEl.className = "text-sm font-black text-rose-600";
         } else if (remaining === 0) {
-          remTextEl.innerText = `0원 (완납)`;
+          remTextEl.innerText = isPaid && settleAmount > 0 ? `0원 (납부완료)` : `0원 (완납)`;
           remTextEl.className = "text-sm font-black text-emerald-600";
         } else {
           remTextEl.innerText = `${window.fmt(remaining)}원 (초과선납)`;
@@ -2003,6 +2032,68 @@
       });
     }
 
+    // ==================== 관리자 로그인 (Firebase Authentication) ====================
+    window.__authAdmin = false;
+
+    function waitForAuthReady() {
+      return new Promise((resolve) => {
+        if (!auth) { resolve(); return; }
+        const timer = setTimeout(resolve, 4000);
+        try {
+          onAuthStateChanged(auth, (user) => {
+            window.__authAdmin = !!user;
+            clearTimeout(timer);
+            resolve();
+          });
+        } catch (e) { clearTimeout(timer); resolve(); }
+      });
+    }
+
+    window.closeAdminLoginModal = function() {
+      const m = document.getElementById("adminLoginModal");
+      if (m) m.remove();
+    };
+
+    window.showAdminLoginModal = function() {
+      if (document.getElementById("adminLoginModal")) return;
+      const wrap = document.createElement("div");
+      wrap.id = "adminLoginModal";
+      wrap.className = "fixed inset-0 z-[100] bg-slate-900/60 flex items-center justify-center p-4";
+      wrap.innerHTML = `
+        <form id="adminLoginForm" class="bg-white rounded-2xl p-5 w-full max-w-xs space-y-3 shadow-xl">
+          <div class="font-black text-slate-900 text-sm flex items-center gap-1.5"><i class="fa-solid fa-lock text-orange-500"></i> 관리자 로그인</div>
+          <input type="email" id="adminLoginEmail" autocomplete="username" placeholder="이메일" required class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:border-orange-500 focus:outline-none">
+          <input type="password" id="adminLoginPw" autocomplete="current-password" placeholder="비밀번호" required class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:border-orange-500 focus:outline-none">
+          <div id="adminLoginErr" class="hidden text-[11px] font-bold text-rose-600"></div>
+          <div class="flex gap-2">
+            <button type="button" onclick="closeAdminLoginModal()" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">취소</button>
+            <button type="submit" class="flex-1 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-black transition">로그인</button>
+          </div>
+        </form>`;
+      document.body.appendChild(wrap);
+      document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
+        e.preventDefault();
+        const errEl = document.getElementById("adminLoginErr");
+        const showErr = (msg) => { errEl.innerText = msg; errEl.classList.remove("hidden"); };
+        if (!auth) { showErr("이 환경에서는 로그인을 사용할 수 없습니다. 호스팅 주소나 localhost로 열어주세요."); return; }
+        try {
+          await signInWithEmailAndPassword(auth, document.getElementById("adminLoginEmail").value.trim(), document.getElementById("adminLoginPw").value);
+          window.location.replace(window.location.pathname);
+        } catch (err) {
+          const code = (err && err.code) || "";
+          if (code === "auth/operation-not-supported-in-this-environment") showErr("file:// 로는 로그인할 수 없습니다. 호스팅 주소나 localhost로 열어주세요.");
+          else if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-email") showErr("이메일 또는 비밀번호가 올바르지 않습니다.");
+          else if (code === "auth/too-many-requests") showErr("시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.");
+          else showErr("로그인 실패: " + (code || "알 수 없는 오류"));
+        }
+      });
+    };
+
+    window.adminLogout = async function() {
+      try { if (auth) await signOut(auth); } catch (e) {}
+      window.location.replace(window.location.pathname);
+    };
+
     function checkAdminMode() {
       const urlParams = new URLSearchParams(window.location.search);
       const isPreviewEnv = window.location.protocol === 'about:' || 
@@ -2011,7 +2102,7 @@
                            window.location.hostname === '127.0.0.1' ||
                            window.location.hostname.includes('googleusercontent') ||
                            window.location.hostname.includes('webcontainer');
-      if (urlParams.get('admin') === 'prinzessin' || isPreviewEnv) {
+      if (window.__authAdmin === true || isPreviewEnv) {
         window.isAdminMode = true;
       }
     }
@@ -2031,6 +2122,15 @@
         if (controlBar) { controlBar.classList.remove("hidden"); controlBar.classList.add("flex"); }
         if (detailActionBtns) { detailActionBtns.classList.remove("hidden"); detailActionBtns.classList.add("flex"); }
         if (adminTabNav) { adminTabNav.classList.remove("hidden"); }
+        if (window.__authAdmin && controlBar && !document.getElementById("adminLogoutBtn")) {
+          const lo = document.createElement("button");
+          lo.id = "adminLogoutBtn";
+          lo.title = "관리자 로그아웃";
+          lo.onclick = () => window.adminLogout();
+          lo.className = "px-2.5 py-1 bg-slate-100 hover:bg-rose-50 text-slate-700 hover:text-rose-600 rounded-lg transition text-[11px] font-bold flex items-center gap-1 border border-slate-200";
+          lo.innerHTML = '<i class="fa-solid fa-right-from-bracket"></i> 로그아웃';
+          controlBar.appendChild(lo);
+        }
       } else {
         if (addPlanBtn) addPlanBtn.classList.add("hidden");
         if (editAppMetaBtn) editAppMetaBtn.classList.add("hidden");
@@ -2105,6 +2205,7 @@
           saveToLocalStorage();
         }
 
+        if (window.isAdminMode) {
         const linesSnapshot = await getDocs(linesCollection);
         const loadedLines = [];
         linesSnapshot.forEach((docSnap) => {
@@ -2155,6 +2256,7 @@
           });
           window.planPresetsData = Array.from(presetMap.values());
           saveToLocalStorage();
+        }
         }
       } catch (e) {
         window.isUseLocalStorage = true;
@@ -2409,7 +2511,8 @@
         const monthInput = document.getElementById("payTargetMonthInput");
         if (monthInput) monthInput.value = pay.ym;
         window.setPayMethodValueToForm(pay.method);
-        document.getElementById("payAutoDebitDay").value = pay.autoDebitDay;
+        window.setAutoDebitRoundToForm(pay.autoDebitRound);
+        window.setPaymentDoneToForm(pay.isPaid);
         window.renderPrepaymentRows(pay.prepayments);
 
         window.renderLineModalGiftsList(line.rawGifts || [], line.giftDays || {}, resolvedDefaultDay);
@@ -2428,8 +2531,9 @@
         window.modalCurrentPayYM = curYM;
         const monthInput = document.getElementById("payTargetMonthInput");
         if (monthInput) monthInput.value = curYM;
-        window.setPayMethodValueToForm("현대카드");
-        document.getElementById("payAutoDebitDay").value = "";
+        window.setPayMethodValueToForm("");
+        window.setAutoDebitRoundToForm("");
+        window.setPaymentDoneToForm(false);
         window.renderPrepaymentRows([]);
         
         const copiedGifts = JSON.parse(JSON.stringify(defaultData.rawGifts || []));
@@ -2454,8 +2558,9 @@
         window.modalCurrentPayYM = curYM;
         const monthInput = document.getElementById("payTargetMonthInput");
         if (monthInput) monthInput.value = curYM;
-        window.setPayMethodValueToForm("현대카드");
-        document.getElementById("payAutoDebitDay").value = "";
+        window.setPayMethodValueToForm("");
+        window.setAutoDebitRoundToForm("");
+        window.setPaymentDoneToForm(false);
         window.renderPrepaymentRows([]);
 
         window.renderLineModalGiftsList([], {}, "");
@@ -2482,13 +2587,13 @@
       window.collectCurrentModalMonthPaymentToRecords();
       const curYM = window.getCurrentYMKey();
       const payMethod = window.getPayMethodValueFromForm();
-      const autoDebitDayRaw = parseInt(document.getElementById("payAutoDebitDay").value, 10);
-      const autoDebitDay = (!isNaN(autoDebitDayRaw) && autoDebitDayRaw >= 1 && autoDebitDayRaw <= 31) ? autoDebitDayRaw : "";
+      const autoDebitRound = window.getAutoDebitRoundFromForm();
 
       const activeMonthRec = window.modalPayMonthlyRecords[curYM] || { prepayments: [] };
       const prepayments = activeMonthRec.prepayments || [];
       const prepaidSum = prepayments.reduce((acc, cur) => acc + (cur.amount || 0), 0);
-      const remainingAmount = monthlyFee - prepaidSum;
+      const rawRemainingAmount = monthlyFee - prepaidSum;
+      const remainingAmount = activeMonthRec.paid ? Math.min(0, rawRemainingAmount) : rawRemainingAmount;
 
       const lineGiftRows = document.querySelectorAll(".line-gift-row");
       const parsedGifts = [];
@@ -2526,7 +2631,7 @@
         monthlyFee,
         paymentInfo: {
           method: payMethod,
-          autoDebitDay,
+          autoDebitRound,
           prepayments,
           prepaidSum,
           remainingAmount,
@@ -2791,6 +2896,33 @@
       line.receivedGifts[checkKey] = !line.receivedGifts[checkKey];
       await window.saveLinesStorage();
       window.updateGiftAlarmUI();
+      renderLinesList();
+    };
+
+    // 요금납부 완료 체크: 선납 후 남은 금액을 납부완료로 처리 (월별 저장)
+    window.toggleLinePaymentDone = async function(lineId, ym, checked) {
+      if (!window.isAdminMode) return;
+      const line = window.linesData.find(l => l.id === lineId);
+      if (!line) return;
+      if (!line.paymentInfo || typeof line.paymentInfo !== "object") line.paymentInfo = {};
+      const p = line.paymentInfo;
+      if (!p.monthlyRecords || typeof p.monthlyRecords !== "object") p.monthlyRecords = {};
+
+      // 해당 월 기록이 없으면 기존(호환) 선납 내역으로 먼저 시드
+      const before = window.normalizePaymentInfo(line, ym);
+      const rec = p.monthlyRecords[ym]
+        ? p.monthlyRecords[ym]
+        : { prepayments: before.prepayments.map(x => ({ ...x })) };
+      rec.paid = !!checked;
+      if (rec.paid) rec.paidAt = rec.paidAt || window.getLocalTodayDateStr(0);
+      else delete rec.paidAt;
+      p.monthlyRecords[ym] = rec;
+
+      if (ym === window.getCurrentYMKey()) {
+        p.remainingAmount = window.normalizePaymentInfo(line, ym).remainingAmount;
+      }
+
+      await window.saveLinesStorage();
       renderLinesList();
     };
 
@@ -3118,10 +3250,16 @@
         const isCollapsed = window.isLineCompactMode && !window.expandedLineIds[line.id];
         const pay = window.normalizePaymentInfo(line, selectedYM);
 
+        const autoDebitText = window.formatAutoDebitText(pay);
+        const payMetaShort = [pay.method, autoDebitText].filter(Boolean).join(" · ");
+        const payMetaFull = [pay.method, autoDebitText ? `자동이체 ${autoDebitText}` : ""].filter(Boolean).join(" · ");
+
         const remBadgeHtml = pay.remainingAmount > 0
           ? `<span class="text-rose-600 font-black">${window.fmt(pay.remainingAmount)}원</span>`
           : (pay.remainingAmount === 0
-              ? `<span class="text-emerald-600 font-black">0원 (완납)</span>`
+              ? (pay.isPaid && pay.settledAmount > 0
+                  ? `<span class="text-emerald-600 font-black">0원 (납부완료)</span>`
+                  : `<span class="text-emerald-600 font-black">0원 (완납)</span>`)
               : `<span class="text-sky-600 font-black">${window.fmt(pay.remainingAmount)}원 (초과)</span>`);
 
         if (isCollapsed) {
@@ -3141,7 +3279,7 @@
                     ${giftBadgeHtml}
                   </div>
                   <div class="text-[10px] text-slate-500 truncate mt-0.5">
-                    ${line.planName || '기본 요금제'} · 월 ${window.fmt(line.monthlyFee)}원 · ${pay.method}${pay.autoDebitDay ? `(${pay.autoDebitDay}일)` : ''}
+                    ${line.planName || '기본 요금제'} · 월 ${window.fmt(line.monthlyFee)}원${payMetaShort ? ` · ${payMetaShort}` : ''}
                   </div>
                 </div>
               </div>
@@ -3174,7 +3312,7 @@
                 <i class="fa-solid fa-credit-card text-sky-600"></i> ${monthDisplayLabel} 요금납부 현황 (매월 기준)
               </strong>
               <span class="text-[10px] font-bold text-sky-800 bg-white px-2 py-0.5 rounded-md border border-sky-200">
-                ${pay.method}${pay.autoDebitDay ? ` · 매월 ${pay.autoDebitDay}일 자동이체` : ''}
+                ${payMetaFull || '납부방법 미지정'}
               </span>
             </div>
             <div class="flex items-center justify-between text-[11px]">
@@ -3182,6 +3320,15 @@
               <span class="text-xs">${remBadgeHtml}</span>
             </div>
             ${prepayItemsHtml}
+            <label class="flex items-center justify-between gap-2 pt-1.5 border-t border-sky-200/70 cursor-pointer select-none">
+              <span class="flex items-center gap-2 min-w-0">
+                <input type="checkbox" ${pay.isPaid ? 'checked' : ''} onchange="toggleLinePaymentDone('${line.id}', '${selectedYM}', this.checked)" class="w-4 h-4 accent-emerald-600 rounded cursor-pointer shrink-0">
+                <span class="text-[11px] font-black text-slate-800">납부 완료 (선납 후 남은 금액 처리)</span>
+              </span>
+              ${pay.isPaid && pay.settledAmount > 0
+                ? `<span class="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded-md shrink-0">${window.fmt(pay.settledAmount)}원 납부${pay.paidAt ? ` · ${pay.paidAt.slice(5).replace('-', '/')}` : ''}</span>`
+                : ''}
+            </label>
           </div>
         `;
 
@@ -4388,7 +4535,11 @@
     }
 
     async function initApp() {
+      await waitForAuthReady();
       applyAdminUIMode();
+      if (!window.isAdminMode && new URLSearchParams(window.location.search).has('admin')) {
+        window.showAdminLoginModal();
+      }
       await loadAppMetaStorage();
       await loadStorage();
       renderMainList();
