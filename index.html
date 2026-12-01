@@ -934,7 +934,7 @@
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
     import { getFirestore, collection, getDocs, setDoc, doc, deleteDoc, getDoc, updateDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
-    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+    import { getAuth, signInWithEmailAndPassword, sendSignInLinkToEmail, isSignInWithEmailLink, signInWithEmailLink, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
 
     const firebaseConfig = {
       apiKey: "AIzaSyDnKOnOEjoZOOJpK2T2mpyRmJr5s2Kkdmo",
@@ -949,6 +949,9 @@
     const db = getFirestore(app);
     let auth = null;
     try { auth = getAuth(app); } catch (e) {}
+    // 관리자 이메일 (여기에 본인 이메일을 입력하세요. 이 이메일만 관리자 모드가 켜집니다)
+    const ADMIN_EMAIL = "cha7even@naver.com";
+    const ADMIN_EMAIL_STORE_KEY = "ssalmuk_admin_login_email";
     const plansCollection = collection(db, "ssalmuk_plans");
     const linesCollection = collection(db, "ssalmuk_lines");
     const presetsCollection = collection(db, "ssalmuk_presets");
@@ -2041,7 +2044,7 @@
         const timer = setTimeout(resolve, 4000);
         try {
           onAuthStateChanged(auth, (user) => {
-            window.__authAdmin = !!user;
+            window.__authAdmin = !!user && (!ADMIN_EMAIL || (user.email || "").toLowerCase() === ADMIN_EMAIL.toLowerCase());
             clearTimeout(timer);
             resolve();
           });
@@ -2059,35 +2062,105 @@
       const wrap = document.createElement("div");
       wrap.id = "adminLoginModal";
       wrap.className = "fixed inset-0 z-[100] bg-slate-900/60 flex items-center justify-center p-4";
+      let savedEmail = "";
+      try { savedEmail = localStorage.getItem(ADMIN_EMAIL_STORE_KEY) || ""; } catch (e) {}
       wrap.innerHTML = `
         <form id="adminLoginForm" class="bg-white rounded-2xl p-5 w-full max-w-xs space-y-3 shadow-xl">
           <div class="font-black text-slate-900 text-sm flex items-center gap-1.5"><i class="fa-solid fa-lock text-orange-500"></i> 관리자 로그인</div>
-          <input type="email" id="adminLoginEmail" autocomplete="username" placeholder="이메일" required class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:border-orange-500 focus:outline-none">
-          <input type="password" id="adminLoginPw" autocomplete="current-password" placeholder="비밀번호" required class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:border-orange-500 focus:outline-none">
+          <p class="text-[11px] text-slate-500 font-semibold">비밀번호로 로그인하거나, 비밀번호 없이 이메일 링크를 받아 로그인할 수 있습니다.</p>
+          <input type="email" id="adminLoginEmail" autocomplete="username" value="${savedEmail}" placeholder="이메일" required class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:border-orange-500 focus:outline-none">
+          <input type="password" id="adminLoginPw" autocomplete="current-password" placeholder="비밀번호 (이메일 링크 로그인 시 비워두세요)" class="w-full p-2.5 border border-slate-300 rounded-xl text-xs font-semibold text-slate-800 focus:border-orange-500 focus:outline-none">
           <div id="adminLoginErr" class="hidden text-[11px] font-bold text-rose-600"></div>
-          <div class="flex gap-2">
-            <button type="button" onclick="closeAdminLoginModal()" class="flex-1 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">취소</button>
-            <button type="submit" class="flex-1 py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-black transition">로그인</button>
-          </div>
+          <div id="adminLoginOk" class="hidden text-[11px] font-bold text-emerald-700"></div>
+          <button type="submit" id="adminLoginSubmit" class="w-full py-2 bg-orange-500 hover:bg-orange-600 text-white rounded-xl text-xs font-black transition">비밀번호로 로그인</button>
+          <button type="button" id="adminLoginLinkBtn" class="w-full py-2 bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 rounded-xl text-xs font-black transition">이메일 링크로 로그인 (비밀번호 없이)</button>
+          <button type="button" onclick="closeAdminLoginModal()" class="w-full py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-xs font-bold transition">닫기</button>
         </form>`;
       document.body.appendChild(wrap);
+      const errEl = document.getElementById("adminLoginErr");
+      const okEl = document.getElementById("adminLoginOk");
+      const submitBtn = document.getElementById("adminLoginSubmit");
+      const linkBtn = document.getElementById("adminLoginLinkBtn");
+      const showErr = (msg) => { okEl.classList.add("hidden"); errEl.innerText = msg; errEl.classList.remove("hidden"); };
+      const setBusy = (b) => { submitBtn.disabled = b; linkBtn.disabled = b; };
+      const readEmail = () => {
+        errEl.classList.add("hidden");
+        okEl.classList.add("hidden");
+        if (!auth) { showErr("이 환경에서는 로그인을 사용할 수 없습니다. 호스팅 주소로 열어주세요."); return null; }
+        const email = document.getElementById("adminLoginEmail").value.trim();
+        if (!email) { showErr("이메일을 입력해 주세요."); return null; }
+        if (ADMIN_EMAIL && email.toLowerCase() !== ADMIN_EMAIL.toLowerCase()) { showErr("등록된 관리자 이메일이 아닙니다."); return null; }
+        return email;
+      };
+
+      // 1) 비밀번호 로그인
       document.getElementById("adminLoginForm").addEventListener("submit", async (e) => {
         e.preventDefault();
-        const errEl = document.getElementById("adminLoginErr");
-        const showErr = (msg) => { errEl.innerText = msg; errEl.classList.remove("hidden"); };
-        if (!auth) { showErr("이 환경에서는 로그인을 사용할 수 없습니다. 호스팅 주소나 localhost로 열어주세요."); return; }
+        const email = readEmail();
+        if (!email) return;
+        const pw = document.getElementById("adminLoginPw").value;
+        if (!pw) { showErr("비밀번호를 입력하거나, 아래 '이메일 링크로 로그인'을 눌러주세요."); return; }
+        setBusy(true);
         try {
-          await signInWithEmailAndPassword(auth, document.getElementById("adminLoginEmail").value.trim(), document.getElementById("adminLoginPw").value);
+          await signInWithEmailAndPassword(auth, email, pw);
           window.location.replace(window.location.pathname);
         } catch (err) {
           const code = (err && err.code) || "";
-          if (code === "auth/operation-not-supported-in-this-environment") showErr("file:// 로는 로그인할 수 없습니다. 호스팅 주소나 localhost로 열어주세요.");
+          if (code === "auth/operation-not-supported-in-this-environment") showErr("file:// 로는 로그인할 수 없습니다. 호스팅 주소로 열어주세요.");
           else if (code === "auth/invalid-credential" || code === "auth/wrong-password" || code === "auth/user-not-found" || code === "auth/invalid-email") showErr("이메일 또는 비밀번호가 올바르지 않습니다.");
           else if (code === "auth/too-many-requests") showErr("시도 횟수가 너무 많습니다. 잠시 후 다시 시도하세요.");
           else showErr("로그인 실패: " + (code || "알 수 없는 오류"));
+        } finally {
+          setBusy(false);
+        }
+      });
+
+      // 2) 이메일 링크 로그인 (비밀번호 없이)
+      linkBtn.addEventListener("click", async () => {
+        const email = readEmail();
+        if (!email) return;
+        setBusy(true);
+        try {
+          await sendSignInLinkToEmail(auth, email, {
+            url: window.location.origin + window.location.pathname,
+            handleCodeInApp: true
+          });
+          try { localStorage.setItem(ADMIN_EMAIL_STORE_KEY, email); } catch (e2) {}
+          okEl.innerText = "로그인 링크를 보냈습니다. 메일함(스팸함 포함)에서 링크를 눌러주세요.";
+          okEl.classList.remove("hidden");
+        } catch (err) {
+          const code = (err && err.code) || "";
+          if (code === "auth/operation-not-allowed") showErr("Firebase에서 '이메일 링크 로그인'이 켜져 있지 않습니다.");
+          else if (code === "auth/unauthorized-continue-uri") showErr("이 사이트 주소가 Firebase 승인된 도메인에 없습니다.");
+          else if (code === "auth/invalid-email") showErr("이메일 형식이 올바르지 않습니다.");
+          else if (code === "auth/too-many-requests" || code === "auth/quota-exceeded") showErr("요청이 너무 많습니다. 잠시 후 다시 시도하세요.");
+          else if (code === "auth/operation-not-supported-in-this-environment") showErr("file:// 로는 사용할 수 없습니다. 호스팅 주소로 열어주세요.");
+          else showErr("링크 전송 실패: " + (code || "알 수 없는 오류"));
+        } finally {
+          setBusy(false);
         }
       });
     };
+
+    // 메일의 로그인 링크로 접속했을 때 로그인 완료 처리 (true: 페이지 이동 중)
+    async function completeEmailLinkSignIn() {
+      if (!auth) return false;
+      try {
+        if (!isSignInWithEmailLink(auth, window.location.href)) return false;
+        let email = "";
+        try { email = localStorage.getItem(ADMIN_EMAIL_STORE_KEY) || ""; } catch (e) {}
+        if (!email) email = (window.prompt("로그인 링크를 받은 이메일 주소를 입력하세요.") || "").trim();
+        if (!email) return false;
+        await signInWithEmailLink(auth, email, window.location.href);
+        try { localStorage.removeItem(ADMIN_EMAIL_STORE_KEY); } catch (e) {}
+        window.location.replace(window.location.pathname);
+        return true;
+      } catch (e) {
+        alert("로그인 링크가 만료되었거나 올바르지 않습니다. 다시 요청해 주세요.");
+        window.location.replace(window.location.pathname + "?admin");
+        return true;
+      }
+    }
 
     window.adminLogout = async function() {
       try { if (auth) await signOut(auth); } catch (e) {}
@@ -4535,6 +4608,7 @@
     }
 
     async function initApp() {
+      if (await completeEmailLinkSignIn()) return;
       await waitForAuthReady();
       applyAdminUIMode();
       if (!window.isAdminMode && new URLSearchParams(window.location.search).has('admin')) {
