@@ -4611,7 +4611,7 @@
       if (await completeEmailLinkSignIn()) return;
       await waitForAuthReady();
       applyAdminUIMode();
-      if (!window.isAdminMode && new URLSearchParams(window.location.search).has('admin')) {
+      if (!window.isAdminMode && new URLSearchParams(window.location.search).get('admin') === '') {
         window.showAdminLoginModal();
       }
       await loadAppMetaStorage();
