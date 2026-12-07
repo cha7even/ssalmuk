@@ -445,8 +445,13 @@
           <h2 id="detailTitle" class="text-base sm:text-lg font-black text-slate-900 leading-snug flex-1">-</h2>
         </div>
 
+        <div class="flex items-center gap-2 bg-orange-50 border-2 border-orange-300 px-3 py-2 rounded-xl">
+          <span class="shrink-0 flex items-center gap-1.5 text-[11px] font-black text-orange-800"><i class="fa-solid fa-ticket"></i> 프로모션코드</span>
+          <strong id="detailCode" class="text-base font-black text-orange-700 tracking-wide break-all">-</strong>
+        </div>
+
         <div class="text-xs text-slate-500 flex items-center justify-between pt-1 border-t border-slate-100">
-          <span>개통일 <strong id="detailActivationDate" class="text-slate-800 font-bold">-</strong> · 코드 <strong id="detailCode" class="text-orange-600 font-bold">-</strong></span>
+          <span>개통일 <strong id="detailActivationDate" class="text-slate-800 font-bold">-</strong></span>
         </div>
 
         <div id="detailEventPeriodBox" class="text-xs text-slate-700 bg-amber-50/80 border border-amber-200 p-3 rounded-xl flex justify-between items-center shadow-sm">
@@ -535,8 +540,8 @@
           </div>
 
           <div class="flex justify-between items-center pt-2 border-t border-slate-100 text-[11px] text-slate-500">
-            <span>프로모션 코드</span>
-            <span id="calcRefCode" class="font-bold text-orange-600">없음</span>
+            <span class="font-black text-orange-800"><i class="fa-solid fa-ticket"></i> 프로모션 코드</span>
+            <span id="calcRefCode" class="text-sm font-black text-orange-700 tracking-wide break-all text-right">없음</span>
           </div>
         </div>
       </div>
@@ -3874,6 +3879,12 @@
               </div>
             </div>
           </div>
+
+          ${plan.code ? `
+          <div class="flex items-center gap-2 bg-orange-50 border-2 border-orange-300 px-3 py-1.5 rounded-xl">
+            <span class="shrink-0 flex items-center gap-1.5 text-[11px] font-black text-orange-800"><i class="fa-solid fa-ticket"></i> 프로모션코드</span>
+            <span class="text-sm font-black text-orange-700 tracking-wide break-all">${plan.code}</span>
+          </div>` : ''}
 
           <div class="flex items-center justify-between ${isDueToday ? 'bg-rose-100/90 border-rose-300' : 'bg-amber-50/90 border-amber-200'} border px-3 py-1.5 rounded-xl text-xs font-bold text-slate-800">
             <span class="flex items-center gap-1.5 ${isDueToday ? 'text-rose-900 font-black' : 'text-amber-900'} text-[11px]">
