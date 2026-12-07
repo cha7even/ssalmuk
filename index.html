@@ -353,6 +353,9 @@
 
         <!-- 통신사별 필터 칩 (스크롤 없는 다중 행 랩) -->
         <div id="lineCarrierFilterChips" class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold"></div>
+
+        <!-- 납부수단(카드)별 필터 칩 -->
+        <div id="linePayFilterChips" class="flex flex-wrap items-center gap-1.5 text-[11px] font-bold"></div>
       </div>
 
       <!-- 사은품 오전 9시 알림 설정 & 상태 바 -->
@@ -976,6 +979,8 @@
     window.lineSearchQuery = "";
     window.lineStatusFilter = "all";
     window.lineCarrierFilter = "all";
+    window.linePayFilter = "all";
+    window.__payFilterOpts = [];
     window.lineSortBy = "targetAsc";
     window.isLineCompactMode = true;
     window.expandedLineIds = {};
@@ -2930,6 +2935,16 @@
       renderLinesList();
     }
 
+    window.getLinePayKey = function(line) {
+      return (window.normalizePaymentInfo(line).method || "").trim() || "__none__";
+    };
+
+    // idx: -1 = 전체, 그 외에는 칩 목록의 순번
+    window.setLinePayFilterByIdx = function(idx) {
+      window.linePayFilter = (idx >= 0 && window.__payFilterOpts[idx] !== undefined) ? window.__payFilterOpts[idx] : "all";
+      renderLinesList();
+    }
+
     window.onLineSortChange = function(sortVal) {
       window.lineSortBy = sortVal || "default";
       renderLinesList();
@@ -3226,6 +3241,32 @@
         }
       }
 
+      const payChipsContainer = document.getElementById("linePayFilterChips");
+      if (payChipsContainer) {
+        const payCounts = {};
+        sourcePoolForCarrier.forEach(l => {
+          const k = window.getLinePayKey(l);
+          payCounts[k] = (payCounts[k] || 0) + 1;
+        });
+        const payKeys = Object.keys(payCounts).sort((a, b) => (a === "__none__") - (b === "__none__") || a.localeCompare(b, "ko"));
+        window.__payFilterOpts = payKeys;
+        if (window.linePayFilter !== "all" && !payCounts[window.linePayFilter]) {
+          window.linePayFilter = "all";
+        }
+        if (payKeys.some(k => k !== "__none__")) {
+          const esc = (t) => String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+          let payHtml = `<button type="button" onclick="setLinePayFilterByIdx(-1)" class="shrink-0 px-2.5 py-1 rounded-lg border transition ${window.linePayFilter === 'all' ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'}">💳 납부수단 전체</button>`;
+          payKeys.forEach((k, i) => {
+            const isSel = window.linePayFilter === k;
+            const label = k === "__none__" ? "미지정" : esc(k);
+            payHtml += `<button type="button" onclick="setLinePayFilterByIdx(${i})" class="shrink-0 px-2.5 py-1 rounded-lg border transition ${isSel ? 'bg-sky-600 text-white border-sky-600' : 'bg-white text-slate-700 border-slate-200 hover:bg-slate-50'}">${label} (${payCounts[k]})</button>`;
+          });
+          payChipsContainer.innerHTML = payHtml;
+        } else {
+          payChipsContainer.innerHTML = "";
+        }
+      }
+
       const query = (window.lineSearchQuery || "").toLowerCase();
       let filteredLines = window.linesData.filter(line => {
         const isLineEscaped = !!line.isEscaped;
@@ -3249,6 +3290,10 @@
         if (window.lineCarrierFilter && window.lineCarrierFilter !== "all") {
           const cName = (line.carrier || "알뜰폰").trim();
           if (cName !== window.lineCarrierFilter) return false;
+        }
+
+        if (window.linePayFilter && window.linePayFilter !== "all") {
+          if (window.getLinePayKey(line) !== window.linePayFilter) return false;
         }
 
         if (window.lineStatusFilter && window.lineStatusFilter !== "all" && window.lineStatusFilter !== "escaped") {
@@ -3287,7 +3332,7 @@
         });
       }
 
-      const isFiltered = query || (window.lineStatusFilter !== "all" && window.lineStatusFilter !== "escaped") || window.lineCarrierFilter !== "all";
+      const isFiltered = query || (window.lineStatusFilter !== "all" && window.lineStatusFilter !== "escaped") || window.lineCarrierFilter !== "all" || window.linePayFilter !== "all";
       if (window.lineStatusFilter === "escaped") {
         document.getElementById("totalLinesCount").innerText = `탈출 완료 회선 ${filteredLines.length}개`;
       } else {
@@ -3313,7 +3358,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 p-8 text-center text-slate-500 text-xs space-y-2 shadow-sm">
             <i class="fa-solid fa-magnifying-glass text-2xl text-slate-300"></i>
             <div class="font-bold text-slate-800">${emptyTitle}</div>
-            ${window.lineStatusFilter !== "escaped" ? `<button type="button" onclick="clearLineSearch(); setLineStatusFilter('all'); setLineCarrierFilter('all');" class="mt-1 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-[11px]">필터/검색 전체 초기화</button>` : ''}
+            ${window.lineStatusFilter !== "escaped" ? `<button type="button" onclick="window.linePayFilter='all'; clearLineSearch(); setLineStatusFilter('all'); setLineCarrierFilter('all');" class="mt-1 px-3 py-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold rounded-lg text-[11px]">필터/검색 전체 초기화</button>` : ''}
           </div>
         `;
         return;
@@ -3359,6 +3404,7 @@
                   <div class="text-[10px] text-slate-500 truncate mt-0.5">
                     ${line.planName || '기본 요금제'} · 월 ${window.fmt(line.monthlyFee)}원${payMetaShort ? ` · ${payMetaShort}` : ''}
                   </div>
+                  ${line.activationDate ? `<div class="text-[10px] font-bold text-slate-400 truncate"><i class="fa-regular fa-calendar mr-0.5"></i>개통 ${line.activationDate}</div>` : ''}
                 </div>
               </div>
               <div class="flex items-center gap-1.5 shrink-0">
@@ -3544,6 +3590,7 @@
                   <span class="inline-flex items-center gap-1 px-2.5 py-0.5 bg-orange-50 border border-orange-200 text-orange-700 text-xs font-black rounded-lg break-all">
                     <i class="fa-solid fa-sim-card text-[10px]"></i> ${line.planName || '기본 요금제'}
                   </span>
+                  ${line.activationDate ? `<span class="ml-1.5 text-[11px] font-bold text-slate-500"><i class="fa-regular fa-calendar mr-0.5"></i>개통 ${line.activationDate}</span>` : ''}
                 </div>
               </div>
             </div>
